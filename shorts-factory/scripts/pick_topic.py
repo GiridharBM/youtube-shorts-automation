@@ -4,7 +4,8 @@
 opencode is the only "AI API" in this pipeline. It is driven headlessly via
 `opencode run`, which prints the model's answer to stdout. We ask for strict
 JSON, strip any terminal noise, brace-match the object out of the output and
-validate it. Anything malformed is retried.
+validate it. Malformed output and transient opencode server errors are retried,
+rotating through free OpenCode models when a free model was selected.
 
 Output: build/script.json
 """
@@ -18,10 +19,18 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
                     token_set, write_json)
+
+FREE_FALLBACKS = [
+    "opencode-go/muse-ember-1.1-free",
+    "opencode-go/iceman-contributor-free",
+    "opencode-go/subq-savant-1.4-free",
+    "opencode-go/beam-free",
+]
 
 PROMPT = """You are the writer for a faceless YouTube Shorts channel.
 
@@ -106,10 +115,10 @@ def extract_json(text: str) -> str | None:
     return None
 
 
-def ask_opencode(prompt: str, cfg: dict) -> str:
+def ask_opencode(prompt: str, cfg: dict, model: str | None = None) -> str:
     exe = opencode_binary()
     cmd = [exe, "run"]
-    model = (cfg["opencode"].get("model") or "").strip()
+    model = model or (cfg["opencode"].get("model") or "").strip()
     if model:
         cmd += ["--model", model]
     extra = (cfg["opencode"].get("extra_args") or "").strip()
@@ -126,9 +135,9 @@ def ask_opencode(prompt: str, cfg: dict) -> str:
             env={**os.environ, "NO_COLOR": "1", "CI": "1"},
         )
     if proc.returncode != 0:
-        sys.stderr.write((proc.stdout or "")[-3000:])
-        sys.stderr.write((proc.stderr or "")[-3000:])
-        die(f"opencode exited {proc.returncode}")
+        detail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-3000:]
+        sys.stderr.write(f"opencode exited {proc.returncode}: {detail}\n")
+        return ""
     return proc.stdout or ""
 
 
@@ -195,12 +204,20 @@ def main() -> None:
         prompt += f"\nThe topic MUST be exactly this: {forced}\n"
 
     attempts = int(cfg["opencode"].get("attempts", 3))
+    chosen = (cfg["opencode"].get("model") or "").strip()
+    models = [chosen]
+    if "-free" in chosen or "contributor" in chosen:
+        models += [m for m in FREE_FALLBACKS if m != chosen]
+        attempts = max(attempts, len(models))
     last: list[str] = []
     for attempt in range(1, attempts + 1):
-        log(f"asking opencode for a script (attempt {attempt}/{attempts})")
+        model = models[(attempt - 1) % len(models)] or None
+        if attempt > 1:
+            time.sleep(min(2 ** (attempt - 2), 8))
+        log(f"asking opencode for a script (attempt {attempt}/{attempts}, model={model or 'default'})")
         raw = ask_opencode(prompt if attempt == 1 else
                            prompt + "\nYour previous answer was rejected because: "
-                           + "; ".join(last) + "\nFix it and return JSON only.", cfg)
+                           + "; ".join(last) + "\nFix it and return JSON only.", cfg, model=model)
         blob = extract_json(raw)
         if not blob:
             last = ["no JSON object found in the output"]
