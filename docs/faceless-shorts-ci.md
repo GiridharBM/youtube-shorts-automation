@@ -17,9 +17,9 @@ There are two workflows, and they produce very different videos.
 | Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | any OpenCode model selected in the Run dialog |
 | Upload | unlisted on schedule, private on manual runs | private by default |
 
-The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Scheduled Shorts factory runs use
-the repository's `YT_REFRESH_TOKEN` and only need `youtube.upload`. The faceless-short upload also needs
-`youtube.force-ssl` to wait for processing and set the custom thumbnail.
+The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Both remaining workflows use the
+repository's `YT_REFRESH_TOKEN`, which must be minted with `youtube.force-ssl`. That single scope covers
+uploads, processing checks, and the custom thumbnail step.
 
 ## What the job does
 

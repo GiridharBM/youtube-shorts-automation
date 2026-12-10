@@ -5,8 +5,8 @@ Auth is a long-lived refresh token held in GitHub secrets, exchanged for an
 access token on every run. Nothing interactive happens here — see
 scripts/get_refresh_token.py for the one-time local step that mints it.
 
-Quota note: one upload costs 1600 units of the default 10,000/day, so ~6
-uploads per day per project, whatever your schedule says.
+Quota note: videos.insert has its own 100 calls/day bucket; thumbnails and
+reads share the 10,000 units/day pool.
 
 Output: build/upload.json, and an appended entry in state/used_topics.json
 """
@@ -23,7 +23,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (BUILD, STATE, die, ffprobe_duration, load_config, log,
                     read_json, write_json)
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 RETRYABLE = {500, 502, 503, 504}
 
 

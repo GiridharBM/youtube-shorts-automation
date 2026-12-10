@@ -9,7 +9,7 @@ Both read the `OPENCODE_API_KEY` secret for OpenCode Go and the `YT_CLIENT_ID`, 
 
 Run the local helper tests with `npm test`. Rendering additionally requires FFmpeg, `rsvg-convert`, Piper, and the configured voice model.
 
-If a run reports `invalid_grant` during upload, the YouTube OAuth refresh token has been rejected. Re-authorize the channel and replace the `YT_REFRESH_TOKEN` secret under **Settings → Secrets and variables → Actions**. The faceless-short workflow also needs `youtube.force-ssl` for processing and thumbnails. Do not put the token in source code or workflow logs.
+If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube OAuth token needs to be re-minted with `youtube.force-ssl`. That one scope covers uploads, processing, and thumbnails for both workflows. Replace the `YT_REFRESH_TOKEN` secret under **Settings → Secrets and variables → Actions**. Do not put the token in source code or workflow logs.
 
 ## Manual faceless-shorts workflow
 

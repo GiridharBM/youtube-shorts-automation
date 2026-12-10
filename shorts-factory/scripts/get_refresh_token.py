@@ -11,7 +11,7 @@
   4. python3 scripts/get_refresh_token.py
   5. Copy the three printed values into GitHub repo secrets.
 
-Scope is youtube.upload only — this token cannot read or delete anything.
+Scope is youtube.force-ssl — it covers upload, processing checks, and thumbnails.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import json
 import pathlib
 import sys
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 
 
 def main() -> None:
