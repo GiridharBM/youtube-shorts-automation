@@ -109,7 +109,7 @@ jobs:
       # Manual runs still use whatever was selected in the Run workflow dialog.
       FORCE_TOPIC: ${{ github.event_name == 'schedule' && 'auto' || (inputs.topic != 'auto' && inputs.topic || '') }}
       VIDEO_STYLE: ${{ github.event_name == 'schedule' && 'auto' || (inputs.style || 'auto') }}
-      OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/beam-contributor' || (inputs.model || '') }}
+      OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || (inputs.model || '') }}
       VOICE_SELECT: ${{ github.event_name == 'schedule' && 'piper:en_US-ryan-high' || (inputs.voice || 'piper:en_US-ryan-high') }}
       YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'unlisted' || (inputs.youtube_visibility || 'private') }}
       FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
