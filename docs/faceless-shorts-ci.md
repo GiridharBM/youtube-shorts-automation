@@ -8,32 +8,18 @@ default. It is **manual only** (`workflow_dispatch`); it does not run on pushes 
 
 There are two workflows, and they produce very different videos.
 
-| | `pipeline.yml` (legacy) | `faceless-short.yml` (skill) |
+| | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Renderer | `src/engine.js`: Piper TTS + rsvg SVG scenes | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
-| Videos per run | 2 (one story, one facts clip) | 2 (one fact explainer, one story), both 25-60 s |
-| Length | ~10-20 s (a couple of 5-9 word scenes) | 90-110 spoken words, 10-12 cuts |
-| Voice | Piper `en_US-ljspeech-high` | Kokoro `am_michael` |
-| Captions | one static sentence per scene | 1-3 word chunks, one yellow keyword, synced to the spoken word |
-| Audio | narration only | voice + music bed + procedural sound cues |
-| Thumbnail | none set, YouTube picks a frame | custom 9:16 thumbnail written through the API |
-| Upload | always, unlisted, on a daily schedule | manual, private by default |
+| Trigger | ~36 scheduled runs/day + manual | manual only |
+| Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
+| Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
+| Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
+| Model | free `opencode-go/beam-contributor` on schedule; any model manually | any OpenCode model selected in the Run dialog |
+| Upload | unlisted on schedule, private on manual runs | private by default |
 
-A Short published by the legacy workflow is **not** a skill render. If you want the skill look, run
-**Generate faceless Shorts**.
-
-### The legacy workflow, in plain words
-
-`pipeline.yml` is the older, automatic pipeline. It runs every day on a schedule by itself and
-publishes two short, generic clips to your channel. It does not use the skill, so those clips look
-different from your local renders.
-
-It is still there and it will keep publishing until you switch it off. To switch it off, open the
-**Actions** tab in GitHub, click **Legacy Shorts Pipeline**, click the **...** menu at the top right,
-and choose **Disable workflow**. That stops the schedule; you can re-enable it later from the same
-menu. Deleting the file from the repository does the same thing permanently.
-
-Nothing else has to change: the two workflows are independent.
+The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Scheduled Shorts factory runs use
+the repository's `YT_REFRESH_TOKEN` and only need `youtube.upload`. The faceless-short upload also needs
+`youtube.force-ssl` to wait for processing and set the custom thumbnail.
 
 ## What the job does
 
@@ -119,12 +105,18 @@ monthly figure is the Go plan allowance for that model:
 - `opencode-go/glm-5.3`, `opencode-go/kimi-k3`, `opencode-go/kimi-k3.1-pro`, `opencode-go/grok-4.7`
   — higher-cost models, kept for completeness
 
-`glm-5.3-flash` stays the default because it is cheap, available in the default Go region settings, and
-it produced the working two-video run. `mimo-v2.6-flash` is the cheapest per output token if you want to
-experiment. `gemini-4-argon` costs roughly 13 times GLM Flash per output token, so choosing it increases
-the bill rather than reducing it. Model choice is only a small part of the wall time: the render, not the
-model, is what makes a run take an hour. If the selected model is absent or blocked, the preflight step
-fails and lists the available models; it never falls back to another provider or model.
+The $0 models selectable in the dropdown are `opencode-go/beam-free`,
+`opencode-go/beam-contributor`, `opencode-go/iceman-contributor-free`,
+`opencode-go/muse-ember-1.1-free`, and `opencode-go/subq-savant-1.4-free` (beta).
+Scheduled Shorts factory runs are pinned to `opencode-go/beam-contributor`; manual runs can pick any
+of them or a paid Go model. These free offers are limited-time; if a model leaves your catalog, the
+faceless-short preflight fails and lists what is available.
+
+`glm-5.3-flash` stays the manual default because it is cheap, available in the default Go region
+settings, and it produced the working two-video run. `mimo-v2.6-flash` is the cheapest per output token
+if you want to experiment. `gemini-4-argon` costs roughly 13 times GLM Flash per output token. Model
+choice is only a small part of the wall time: the render, not the model, is what makes a run take an
+hour. The workflow never falls back to another provider or model.
 
 Free model selections have separate usage limits. When a free limit is reached, OpenCode may stop before
 the agent produces `renders/final.mp4`; retry with a paid Go model rather than a free model.
@@ -184,9 +176,9 @@ The upload declares `selfDeclaredMadeForKids: false`. Change that in `scripts/yo
 content is directed to children. Review YouTube's synthetic/altered-media disclosure rules; the current
 metadata does not set `status.containsSyntheticMedia`.
 
-The API quota is normally 10,000 units/day. One video uses about 50 units for the thumbnail and 1 per
-processing poll; the upload itself also counts against YouTube's separate daily Video Uploads bucket.
-If you upload at high volume, check the project's quota and YouTube's API audit requirements.
+The API has a separate bucket of 100 `videos.insert` calls/day plus 10,000 units/day for other methods.
+A thumbnail costs about 50 units and a processing poll 1, so ~36 uploads/day fits the default upload
+bucket. The channel's own daily upload limit still applies; check both if volume increases.
 
 ## Run the workflow
 
@@ -203,6 +195,14 @@ If you upload at high volume, check the project's quota and YouTube's API audit 
 
 The workflow has only `contents: read` permission, no pull-request trigger, and secrets are scoped to the
 individual generation/upload steps. Fork pull requests never receive these secrets.
+
+## Scheduled Shorts factory
+
+`shorts-factory.yml` runs ~36 times/day: hourly, plus `:30` on odd hours. Scheduled runs have no dispatch
+inputs, so they use `topic: auto`, `style: auto`, `model: opencode-go/beam-contributor`, voice
+`piper:en_US-ryan-high`, `youtube_visibility: unlisted`, `fps: 30`, and upload enabled. GitHub's scheduler
+can delay or skip runs under load. To use a different model for one run, use **Run workflow** and pick it
+from the dropdown; manual settings are unchanged.
 
 ## Artifacts and YouTube report
 
