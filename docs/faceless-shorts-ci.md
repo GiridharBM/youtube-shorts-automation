@@ -14,7 +14,7 @@ There are two workflows, and they produce very different videos.
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
-| Model | free `opencode-go/beam-contributor` on schedule; any model manually | any OpenCode model selected in the Run dialog |
+| Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | any OpenCode model selected in the Run dialog |
 | Upload | unlisted on schedule, private on manual runs | private by default |
 
 The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Scheduled Shorts factory runs use
@@ -108,7 +108,7 @@ monthly figure is the Go plan allowance for that model:
 The $0 models selectable in the dropdown are `opencode-go/beam-free`,
 `opencode-go/beam-contributor`, `opencode-go/iceman-contributor-free`,
 `opencode-go/muse-ember-1.1-free`, and `opencode-go/subq-savant-1.4-free` (beta).
-Scheduled Shorts factory runs are pinned to `opencode-go/beam-contributor`; manual runs can pick any
+Scheduled Shorts factory runs are pinned to `opencode-go/muse-ember-1.1-free`; manual runs can pick any
 of them or a paid Go model. These free offers are limited-time; if a model leaves your catalog, the
 faceless-short preflight fails and lists what is available.
 
@@ -199,7 +199,7 @@ individual generation/upload steps. Fork pull requests never receive these secre
 ## Scheduled Shorts factory
 
 `shorts-factory.yml` runs ~36 times/day: hourly, plus `:30` on odd hours. Scheduled runs have no dispatch
-inputs, so they use `topic: auto`, `style: auto`, `model: opencode-go/beam-contributor`, voice
+inputs, so they use `topic: auto`, `style: auto`, `model: opencode-go/muse-ember-1.1-free`, voice
 `piper:en_US-ryan-high`, `youtube_visibility: unlisted`, `fps: 30`, and upload enabled. GitHub's scheduler
 can delay or skip runs under load. To use a different model for one run, use **Run workflow** and pick it
 from the dropdown; manual settings are unchanged.
