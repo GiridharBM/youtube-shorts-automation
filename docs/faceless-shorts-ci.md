@@ -2,7 +2,8 @@
 
 `.github/workflows/faceless-short.yml` generates **two** vertical Shorts with the vendored
 [`faceless-shorts`](../.opencode/skills/faceless-shorts/SKILL.md) skill, then uploads both to YouTube by
-default. It is **manual only** (`workflow_dispatch`); it does not run on pushes or a schedule.
+default. It runs **12 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
+it does not run on pushes.
 
 ## Which workflow is which
 
@@ -10,12 +11,12 @@ There are two workflows, and they produce very different videos.
 
 | | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Trigger | ~36 scheduled runs/day + manual | manual only |
+| Trigger | ~36 scheduled runs/day + manual | 12 scheduled runs/day + manual |
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
-| Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | any OpenCode model selected in the Run dialog |
-| Upload | unlisted on schedule, private on manual runs | private by default |
+| Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | `opencode-go/glm-5.3-flash` on schedule; any model manually |
+| Upload | unlisted on schedule, private on manual runs | private on schedule and manual runs |
 
 The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Both remaining workflows use the
 repository's `YT_REFRESH_TOKEN`, which must be minted with `youtube.force-ssl`. That single scope covers
@@ -196,13 +197,18 @@ bucket. The channel's own daily upload limit still applies; check both if volume
 The workflow has only `contents: read` permission, no pull-request trigger, and secrets are scoped to the
 individual generation/upload steps. Fork pull requests never receive these secrets.
 
-## Scheduled Shorts factory
+## Scheduled runs
 
-`shorts-factory.yml` runs ~36 times/day: hourly, plus `:30` on odd hours. Scheduled runs have no dispatch
-inputs, so they use `topic: auto`, `style: auto`, `model: opencode-go/muse-ember-1.1-free`, voice
-`piper:en_US-ryan-high`, `youtube_visibility: unlisted`, `fps: 30`, and upload enabled. GitHub's scheduler
-can delay or skip runs under load. To use a different model for one run, use **Run workflow** and pick it
-from the dropdown; manual settings are unchanged.
+Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
+dialog is unchanged and still lets you pick any input.
+
+- `shorts-factory.yml`: ~36 runs/day, hourly plus `:30` on odd hours. Uses `topic: auto`, `style: auto`,
+  `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and unlisted upload.
+- `faceless-short.yml`: 12 runs/day at `:30` on even hours. Uses `topic: auto`, `fact_style: inside-out`,
+  `story_style: stick-story`, `model: opencode-go/glm-5.3-flash`, and private upload. Each run makes two
+  shorts, so this yields up to 24 shorts/day.
+
+GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.
 
 ## Artifacts and YouTube report
 
