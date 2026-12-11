@@ -1,6 +1,10 @@
 name: Generate faceless Shorts
 
 on:
+  # 12 runs/day at even hours :30 UTC. A successful run takes ~60-95 min and
+  # the concurrency group keeps them serial, so this gap avoids a growing queue.
+  schedule:
+    - cron: "30 0,2,4,6,8,10,12,14,16,18,20,22 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -147,7 +151,7 @@ jobs:
         if: ${{ inputs.upload_from_artifact_id == '' }}
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
         run: |
           set -euo pipefail
           if [ -z "${OPENCODE_API_KEY:-}" ]; then
@@ -174,10 +178,10 @@ jobs:
         timeout-minutes: 210
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          MODEL: ${{ inputs.model }}
-          FACT_STYLE: ${{ inputs.fact_style }}
-          STORY_STYLE: ${{ inputs.story_style }}
-          TOPIC: ${{ inputs.topic }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
+          STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
+          TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
         run: |
@@ -369,7 +373,7 @@ jobs:
         env:
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
@@ -468,15 +472,15 @@ jobs:
           exit $failed
 
       - name: Upload both shorts to YouTube
-        if: ${{ inputs.upload_to_youtube == true }}
+        if: ${{ github.event_name == 'schedule' || inputs.upload_to_youtube == true }}
         timeout-minutes: 90
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          FACT_STYLE: ${{ inputs.fact_style }}
-          STORY_STYLE: ${{ inputs.story_style }}
-          VISIBILITY: ${{ inputs.youtube_visibility }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
+          STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
+          VISIBILITY: ${{ github.event_name == 'schedule' && 'private' || inputs.youtube_visibility }}
         run: |
           set -uo pipefail
           if [ "$VISIBILITY" != "private" ] && [ "$VISIBILITY" != "unlisted" ] && [ "$VISIBILITY" != "public" ]; then
@@ -536,10 +540,10 @@ jobs:
       - name: Write job summary
         if: always()
         env:
-          FACT_STYLE: ${{ inputs.fact_style }}
-          STORY_STYLE: ${{ inputs.story_style }}
-          MODEL: ${{ inputs.model }}
-          UPLOAD_REQUESTED: ${{ inputs.upload_to_youtube }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
+          STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          UPLOAD_REQUESTED: ${{ github.event_name == 'schedule' && 'true' || inputs.upload_to_youtube }}
         run: |
           {
             echo "## Faceless Shorts"

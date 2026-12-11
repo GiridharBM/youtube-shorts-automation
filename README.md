@@ -13,15 +13,17 @@ If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube O
 
 ## Manual faceless-shorts workflow
 
-`.github/workflows/faceless-short.yml` is a separate, manually triggered workflow that generates **two**
-Shorts with the vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
+`.github/workflows/faceless-short.yml` is a separate workflow that generates **two** Shorts with the
+vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
 OpenCode Go: one factual explainer and one story. It always saves both MP4s and thumbnails as a workflow
-artifact and uploads them to YouTube by default (set `upload_to_youtube` to `false` for a dry run).
+artifact and uploads them to YouTube by default. It runs 12 times/day (24 shorts/day) and can also be
+triggered manually (set `upload_to_youtube` to `false` for a dry run).
 
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the
 title it wrote. Type a topic instead to pin both videos to it. A run with one 3D style and one 2D style
 takes roughly 1.5-2 hours on a hosted CPU runner; the 3D render is the slow part, not the model.
-Manual runs can choose any model in the dropdown, including the free contributor models; only scheduled
-Shorts factory runs are pinned to a free model.
+Manual runs can choose any model in the dropdown, including the free contributor models; scheduled Shorts
+factory uses a free model, while scheduled faceless Shorts uses `opencode-go/glm-5.3-flash` because free
+models have been unreliable on the long run.
 See [`docs/faceless-shorts-ci.md`](docs/faceless-shorts-ci.md) for the Go credential, YouTube OAuth
-setup, runner requirements, inputs, artifact locations, and the daily Shorts factory schedule.
+setup, runner requirements, inputs, artifact locations, and both daily schedules.
