@@ -1,10 +1,10 @@
 name: Generate faceless Shorts
 
 on:
-  # 12 runs/day at even hours :30 UTC. A successful run takes ~60-95 min and
-  # the concurrency group keeps them serial, so this gap avoids a growing queue.
+  # 8 runs/day at 01:30, 04:30, ... 22:30 UTC. A successful run takes ~60-95 min
+  # and the concurrency group keeps them serial, so this gap avoids a growing queue.
   schedule:
-    - cron: "30 0,2,4,6,8,10,12,14,16,18,20,22 * * *"
+    - cron: "30 1,4,7,10,13,16,19,22 * * *"
   workflow_dispatch:
     inputs:
       topic:
