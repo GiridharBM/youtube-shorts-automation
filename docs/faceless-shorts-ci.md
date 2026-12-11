@@ -2,7 +2,7 @@
 
 `.github/workflows/faceless-short.yml` generates **two** vertical Shorts with the vendored
 [`faceless-shorts`](../.opencode/skills/faceless-shorts/SKILL.md) skill, then uploads both to YouTube by
-default. It runs **12 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
+default. It runs **8 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
 it does not run on pushes.
 
 ## Which workflow is which
@@ -11,7 +11,7 @@ There are two workflows, and they produce very different videos.
 
 | | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Trigger | ~36 scheduled runs/day + manual | 12 scheduled runs/day + manual |
+| Trigger | 8 scheduled runs/day + manual | 8 scheduled runs/day + manual |
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
@@ -178,7 +178,7 @@ content is directed to children. Review YouTube's synthetic/altered-media disclo
 metadata does not set `status.containsSyntheticMedia`.
 
 The API has a separate bucket of 100 `videos.insert` calls/day plus 10,000 units/day for other methods.
-A thumbnail costs about 50 units and a processing poll 1, so ~36 uploads/day fits the default upload
+A thumbnail costs about 50 units and a processing poll 1, so 24 uploads/day fits the default upload
 bucket. The channel's own daily upload limit still applies; check both if volume increases.
 
 ## Run the workflow
@@ -202,11 +202,13 @@ individual generation/upload steps. Fork pull requests never receive these secre
 Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
 dialog is unchanged and still lets you pick any input.
 
-- `shorts-factory.yml`: ~36 runs/day, hourly plus `:30` on odd hours. Uses `topic: auto`, `style: auto`,
+- `shorts-factory.yml`: 8 runs/day at `00:00, 03:00, ... 21:00 UTC`. Uses `topic: auto`, `style: auto`,
   `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and unlisted upload.
-- `faceless-short.yml`: 12 runs/day at `:30` on even hours. Uses `topic: auto`, `fact_style: inside-out`,
-  `story_style: stick-story`, `model: opencode-go/glm-5.3-flash`, and private upload. Each run makes two
-  shorts, so this yields up to 24 shorts/day.
+- `faceless-short.yml`: 8 runs/day at `01:30, 04:30, ... 22:30 UTC`. Uses `topic: auto`,
+  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/glm-5.3-flash`, and private
+  upload. Each run makes two shorts, so this yields up to 16 shorts/day.
+
+Together the two workflows produce up to **24 videos/day**.
 
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.
 

@@ -2,7 +2,7 @@
 
 Two workflows generate Shorts using OpenCode only — no separate image, video, or TTS API, no Copilot, and no fallback providers.
 
-- **Shorts factory (animated)** — one short per run. Scheduled ~36 times/day with the free `opencode-go/muse-ember-1.1-free` model and uploaded as unlisted; manual runs let you pick any model from the dropdown.
+- **Shorts factory (animated)** — one short per run. Scheduled 8 times/day with the free `opencode-go/muse-ember-1.1-free` model and uploaded as unlisted; manual runs let you pick any model from the dropdown.
 - **Generate faceless Shorts** — two skill-quality Shorts per run (one fact, one story), manual only. Uploads by default and always saves both MP4s and thumbnails as artifacts.
 
 Both read the `OPENCODE_API_KEY` secret for OpenCode Go and the `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, and `YT_REFRESH_TOKEN` secrets for user-OAuth uploads. Scheduled model usage is $0; manual runs can select any listed OpenCode model.
@@ -16,7 +16,7 @@ If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube O
 `.github/workflows/faceless-short.yml` is a separate workflow that generates **two** Shorts with the
 vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
 OpenCode Go: one factual explainer and one story. It always saves both MP4s and thumbnails as a workflow
-artifact and uploads them to YouTube by default. It runs 12 times/day (24 shorts/day) and can also be
+artifact and uploads them to YouTube by default. It runs 8 times/day (16 shorts/day) and can also be
 triggered manually (set `upload_to_youtube` to `false` for a dry run).
 
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the
