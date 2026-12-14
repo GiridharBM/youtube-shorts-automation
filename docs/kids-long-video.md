@@ -8,6 +8,9 @@ It is separate from the Shorts workflows and does not modify them.
 - Runs once daily at **04:00 UTC / 09:30 IST**, or manually via **Run workflow**.
 - `topic`: `auto` or a specific topic.
 - `length`: 10, 12, or 15 minutes (default 12).
+- `style`: one of `inside-out`, `stick-story`, `tall-tale`, `paper-atlas`, `deep-dive`, `night-file`
+  (default `inside-out`). The style guides the storyboard prompt and maps to a colour palette:
+  `mint`, `ember`, `amber`, `ultra`, or `midnight`.
 - `model`: a free OpenCode model only (default `opencode-go/muse-ember-1.1-free`).
 - `voice`: Piper English voice (default `piper:en_US-amy-medium`).
 - `upload_to_youtube`: true by default; set false for a dry run.
