@@ -42,35 +42,43 @@ on:
         default: opencode-go/glm-5.3-flash
         type: choice
         options:
-          - opencode-go/beam-free
+          - opencode-go/muse-ember-1.1-free
+          - opencode-go/subq-savant-1.4-free
           - opencode-go/beam-contributor
+          - opencode-go/iceman-contributor-free
           - opencode-go/glm-5.3-flash
+          - opencode-go/glm-5.4
           - opencode-go/mimo-v2.6-flash
-          - opencode-go/deepseek-v4.1-flash
-          - opencode-go/qwen3.8-flash
+          - opencode-go/mimo-v2.6-pro
           - opencode-go/minimax-m3.1-flash
+          - opencode-go/minimax-m4
+          - opencode-go/deepseek-v4.1-flash
+          - opencode-go/deepseek-v4-pro
+          - opencode-go/qwen3.8-flash
+          - opencode-go/qwen3.7-plus
+          - opencode-go/qwen4-max
           - opencode-go/gpt-6-luna
           - opencode-go/claude-haiku-5-5
-          - opencode-go/glm-5.3
+          - opencode-go/gemini-4-argon
+          - opencode-go/hy4-flash
+          - opencode-go/hy4
+          - opencode-go/longcat-2.5
           - opencode-go/kimi-k3
           - opencode-go/kimi-k3.1-pro
           - opencode-go/grok-4.7
-          - opencode-go/gemini-4-argon
-          - opencode-go/hy4-flash-free
-          - opencode-go/longcat-2.5-free
-          - opencode-go/iceman-contributor-free
-          - opencode-go/muse-ember-1.1-free
-          - opencode-go/subq-savant-1.4-free
-          - opencode/big-pickle
-          - opencode/deepseek-v4.1-flash-free
-          - opencode/flint-40b-free
+          - opencode-go/step-5
+          - opencode-go/muse-spark-1.3-contributor
+          - opencode/muse-ember-1.1-free
+          - opencode/subq-savant-1.4-free
+          - opencode/flint-v1.1-free
+          - opencode/tidepool-alpha-free
           - opencode/hy4-flash-free
           - opencode/iceman-free
-          - opencode/longcat-2.5-free
+          - opencode/deepseek-v4.1-flash-free
+          - opencode/nemotron-3.5-super-vl-free
           - opencode/mimo-v2.6-flash-free
           - opencode/nemotron-3.5-lightning-free
-          - opencode/nemotron-3.5-super-vl-free
-          - opencode/tidepool-alpha-free
+          - opencode/big-pickle
       upload_to_youtube:
         description: Upload both shorts to YouTube (on by default; set false for a dry run)
         required: true

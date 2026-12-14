@@ -91,38 +91,29 @@ model-download hosts. Do not point the workflow at a developer laptop.
    provider, and the workflow passes `--standalone` so the private server receives that environment.
 4. The workflow pins `@opencode/cli@2.3.0`. Change the pin deliberately after testing a newer CLI.
 
-Model references use the documented form `opencode-go/<model-id>`. The workflow dropdown contains only
-active Go and free OpenCode models verified against the current catalog. Prices are per 1M tokens (input/output) and the
-monthly figure is the Go plan allowance for that model:
+Model references use `opencode-go/<id>` or `opencode/<id>`. Both workflow dropdowns now list all active
+OpenCode Go models and all $0 OpenCode free models from the current catalog. Prices are per 1M tokens
+(input/output); the $0 entries are free offers, not plan allowances.
 
-- `opencode-go/glm-5.3-flash` — $0.15/$0.50, $60 (default)
-- `opencode-go/mimo-v2.6-flash` — $0.14/$0.28, $60 (cheapest output)
-- `opencode-go/deepseek-v4.1-flash` — $0.15/$0.60 off-peak, $100; needs **Regions → Global**
-- `opencode-go/qwen3.8-flash` — $0.15/$0.47, $30
-- `opencode-go/minimax-m3.1-flash` — $0.15/$0.60, $20
-- `opencode-go/gpt-6-luna` — $0.10/$0.50, $15
-- `opencode-go/claude-haiku-5-5` — $0.10/$0.50, $15
-- `opencode-go/gemini-4-argon` — $2.00/$10.00, $30 (the most expensive option by far)
-- `opencode-go/glm-5.3`, `opencode-go/kimi-k3`, `opencode-go/kimi-k3.1-pro`, `opencode-go/grok-4.7`
-  — higher-cost models, kept for completeness
+- Go free: `opencode-go/muse-ember-1.1-free`, `opencode-go/subq-savant-1.4-free` (beta),
+  `opencode-go/beam-contributor`, `opencode-go/iceman-contributor-free`
+- OpenCode free: `opencode/muse-ember-1.1-free`, `opencode/subq-savant-1.4-free`,
+  `opencode/flint-v1.1-free`, `opencode/tidepool-alpha-free`, `opencode/hy4-flash-free`,
+  `opencode/iceman-free`, `opencode/deepseek-v4.1-flash-free`, `opencode/nemotron-3.5-super-vl-free`,
+  `opencode/mimo-v2.6-flash-free`, `opencode/nemotron-3.5-lightning-free`, `opencode/big-pickle`
+- Paid Go models include `opencode-go/glm-5.3-flash` (manual default), `glm-5.4`, `mimo-v2.6-flash`,
+  `mimo-v2.6-pro`, `minimax-m3.1-flash`, `minimax-m4`, `deepseek-v4.1-flash`, `deepseek-v4-pro`,
+  `qwen3.8-flash`, `qwen3.7-plus`, `qwen4-max`, `gpt-6-luna`, `claude-haiku-5-5`, `hy4-flash`, `hy4`,
+  `longcat-2.5`, `kimi-k3`, `kimi-k3.1-pro`, `grok-4.7`, `step-5`, `gemini-4-argon`, and
+  `muse-spark-1.3-contributor`. `gemini-4-argon` is by far the most expensive at $4/$20.
 
-The $0 models selectable in the dropdown are `opencode-go/beam-free`,
-`opencode-go/beam-contributor`, `opencode-go/iceman-contributor-free`,
-`opencode-go/muse-ember-1.1-free`, and `opencode-go/subq-savant-1.4-free` (beta).
-Scheduled Shorts factory runs are pinned to `opencode-go/muse-ember-1.1-free`; manual runs can pick any
-of them or a paid Go model. These free offers are limited-time; if a model leaves your catalog, the
-faceless-short preflight fails and lists what is available.
-
-`glm-5.3-flash` stays the manual default because it is cheap, available in the default Go region
-settings, and it produced the working two-video run. `mimo-v2.6-flash` is the cheapest per output token
-if you want to experiment. `gemini-4-argon` costs roughly 13 times GLM Flash per output token. Model
-choice is only a small part of the wall time: the render, not the model, is what makes a run take an
-hour. The workflow never falls back to another provider or model.
+Scheduled and chained Shorts factory runs use `opencode-go/muse-ember-1.1-free`; scheduled and chained
+faceless runs use `opencode-go/glm-5.3-flash`. Manual runs can pick any listed model. Free offers are
+limited-time; if an ID leaves your catalog, the faceless-short preflight fails and lists what is
+available. The workflow never falls back to another provider or model.
 
 Free model selections have separate usage limits. When a free limit is reached, OpenCode may stop before
 the agent produces `renders/final.mp4`; retry with a paid Go model rather than a free model.
-
-The workflow never falls back to Copilot, a direct OpenAI API key, or another provider.
 
 ## YouTube OAuth setup
 
