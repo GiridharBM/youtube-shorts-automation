@@ -64,6 +64,11 @@ on:
         default: unlisted
         type: choice
         options: [unlisted, private, public]
+      render_3d:
+        description: Render with the 2.5D three.js path (12 fps, chunked) instead of flat 2D
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -85,6 +90,7 @@ jobs:
       MODEL: ${{ inputs.model || 'opencode-go/muse-ember-1.1-free' }}
       VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
       YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
+      RENDER_3D: ${{ inputs.render_3d }}
       DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.upload_to_youtube) && 'false' || 'true' }}
 
     steps:
@@ -149,6 +155,10 @@ jobs:
           cp kids-long/upload.py "$RUNNER_TEMP/kids-long/scripts/upload.py"
           cp kids-long/tts.py "$RUNNER_TEMP/kids-long/scripts/tts.py"
           cp kids-long/render.py "$RUNNER_TEMP/kids-long/scripts/render.py"
+          cp -r kids-long/web3d "$RUNNER_TEMP/kids-long/web3d"
+          mkdir -p "$RUNNER_TEMP/kids-long/web3d/vendor"
+          cp .opencode/skills/faceless-shorts/styles/tall-tale/example/vendor/three.module.js \
+            "$RUNNER_TEMP/kids-long/web3d/vendor/three.module.js"
 
       - name: Write the long storyboard
         working-directory: ${{ runner.temp }}/kids-long
@@ -171,17 +181,55 @@ jobs:
         working-directory: ${{ runner.temp }}/kids-long
         run: python scripts/stage.py
 
-      - name: Check every frame renders
+      - name: Prepare 3D renderer data
+        if: env.RENDER_3D == 'true'
+        working-directory: ${{ runner.temp }}/kids-long
+        run: |
+          mkdir -p web3d/data
+          cp web/data/lines.json web3d/data/lines.json
+          cp web/data/words.json web3d/data/words.json
+
+      - name: Check 2D frames
+        if: env.RENDER_3D != 'true'
         working-directory: ${{ runner.temp }}/kids-long
         run: node tools/capture.mjs check
 
+      - name: Check 3D scene
+        if: env.RENDER_3D == 'true'
+        working-directory: ${{ runner.temp }}/kids-long
+        env:
+          WEB3D_ROOT: ${{ runner.temp }}/kids-long/web3d
+        run: node "$GITHUB_WORKSPACE/kids-long/capture3d.mjs" check
+
       - name: Contact sheet
+        if: env.RENDER_3D != 'true'
         working-directory: ${{ runner.temp }}/kids-long
         run: node tools/capture.mjs sheet build/review/sheet.jpg 1 8
 
-      - name: Capture animation
+      - name: Capture 2D animation
+        if: env.RENDER_3D != 'true'
         working-directory: ${{ runner.temp }}/kids-long
         run: node tools/capture.mjs video build/visual.mp4
+
+      - name: Capture 3D chunks and assemble
+        if: env.RENDER_3D == 'true'
+        working-directory: ${{ runner.temp }}/kids-long
+        env:
+          WEB3D_ROOT: ${{ runner.temp }}/kids-long/web3d
+        run: |
+          mkdir -p build/chunks
+          for i in $(seq 0 7); do
+            start=$((i * 120))
+            end=$((start + 120))
+            node "$GITHUB_WORKSPACE/kids-long/capture3d.mjs" video \
+              --out "build/chunks/chunk-$i.mp4" --start "$start" --end "$end" --fps 12 --q 0.8
+          done
+          : > build/chunks/list.txt
+          for f in $(find build/chunks -name 'chunk-*.mp4' | sort); do
+            echo "file '$PWD/$f'" >> build/chunks/list.txt
+          done
+          if [ ! -s build/chunks/list.txt ]; then echo "::error::no 3D chunks rendered"; exit 1; fi
+          ffmpeg -y -f concat -safe 0 -i build/chunks/list.txt -c copy build/visual.mp4
 
       - name: Mux narration
         working-directory: ${{ runner.temp }}/kids-long

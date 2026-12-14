@@ -15,6 +15,9 @@ It is separate from the Shorts workflows and does not modify them.
 - `voice`: Piper English voice (default `piper:en_US-amy-medium`).
 - `upload_to_youtube`: true by default; set false for a dry run.
 - `youtube_visibility`: unlisted by default; private or public also allowed.
+- `render_3d`: false by default (flat 2D). Set true for the **2.5D three.js path**: original low-poly
+  bus/animal characters, flat bright colours, simple camera moves, 12 fps, rendered in 120-second chunks
+  and concatenated with ffmpeg. No external video API is used; three.js is vendored from the skill.
 
 ## How it works
 
