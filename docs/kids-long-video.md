@@ -25,6 +25,10 @@ It is separate from the Shorts workflows and does not modify them.
   Regenerate with `npx sculta-3d eval --strict --out kids-long/web3d/models/mouse.glb --render preview.png kids-long/models/mouse.sculta`.
   Sculta only models static geometry; animation/camera/muxing stay in three.js + ffmpeg.
 
+Colab is **not** the production path (no unattended scheduling, idle disconnects). For a quality
+comparison only, `kids-long/colab/blender_kids_prototype.ipynb` renders the same bus/mouse scene with
+Blender Cycles on a Colab GPU (Runtime → T4 GPU → Run all → download `kids_prototype.mp4`).
+
 ## How it works
 
 1. Copies `shorts-factory/` into an isolated `$RUNNER_TEMP/kids-long` runtime so the Shorts pipeline is untouched.
