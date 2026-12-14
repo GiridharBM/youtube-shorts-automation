@@ -18,7 +18,11 @@ It is separate from the Shorts workflows and does not modify them.
 - `youtube_visibility`: unlisted by default; private or public also allowed.
 - `render_3d`: false by default (flat 2D). Set true for the **2.5D three.js path**: original low-poly
   bus/animal characters, flat bright colours, simple camera moves, 12 fps, rendered in 120-second chunks
-  and concatenated with ffmpeg. No external video API is used; three.js is vendored from the skill.
+  and concatenated with ffmpeg. No external video API is used; three.js is vendored under `web3d/vendor`.
+- Character models are built with **Sculta** (local Rust/WASM modeler, MCP + CLI): sources live in
+  `kids-long/models/*.sculta` (Z-up coordinates) and the exported GLBs in `kids-long/web3d/models/`.
+  Regenerate with `npx sculta-3d eval --strict --out kids-long/web3d/models/mouse.glb --render preview.png kids-long/models/mouse.sculta`.
+  Sculta only models static geometry; animation/camera/muxing stay in three.js + ffmpeg.
 
 ## How it works
 

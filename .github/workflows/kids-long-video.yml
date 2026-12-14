@@ -156,9 +156,6 @@ jobs:
           cp kids-long/tts.py "$RUNNER_TEMP/kids-long/scripts/tts.py"
           cp kids-long/render.py "$RUNNER_TEMP/kids-long/scripts/render.py"
           cp -r kids-long/web3d "$RUNNER_TEMP/kids-long/web3d"
-          mkdir -p "$RUNNER_TEMP/kids-long/web3d/vendor"
-          cp .opencode/skills/faceless-shorts/styles/tall-tale/example/vendor/three.module.js \
-            "$RUNNER_TEMP/kids-long/web3d/vendor/three.module.js"
 
       - name: Write the long storyboard
         working-directory: ${{ runner.temp }}/kids-long
