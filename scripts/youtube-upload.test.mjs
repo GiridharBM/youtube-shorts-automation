@@ -24,6 +24,16 @@ test('builds YouTube metadata with a safe title, sources, and style', () => {
   assert.equal(metadata.categoryId, '24');
 });
 
+test('strips HTML-like characters from sources in the description', () => {
+  const metadata = buildMetadata({
+    title: 'Knuckle cracking',
+    sources: ['Unger 1998 <949::aid-art36>3.0.co;2-3 https://doi.org/10.1002/example']
+  }, 'inside-out');
+
+  assert.doesNotMatch(metadata.description, /[<>]/);
+  assert.match(metadata.description, /949::aid-art36/);
+});
+
 test('truncates an overlong title to YouTube limits', () => {
   const metadata = buildMetadata({ title: 'x'.repeat(150) }, 'inside-out');
   assert.equal(metadata.title.length, 100);
