@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kids 2.5D renderer</title>
+  <style>
+    html, body { margin: 0; background: #000; overflow: hidden; }
+    #gl, #cv { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #cv { pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" width="540" height="960"></canvas>
+  <canvas id="cv" width="1080" height="1920"></canvas>
+  <script type="module" src="./scene.mjs"></script>
+</body>
+</html>
