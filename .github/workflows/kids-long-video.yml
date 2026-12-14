@@ -17,6 +17,12 @@ on:
         default: "12"
         type: choice
         options: ["10", "12", "15"]
+      style:
+        description: Visual style for the story
+        required: true
+        default: inside-out
+        type: choice
+        options: [inside-out, stick-story, tall-tale, paper-atlas, deep-dive, night-file]
       model:
         description: Free OpenCode model used to write the storyboard
         required: true
@@ -75,6 +81,7 @@ jobs:
     env:
       TOPIC: ${{ inputs.topic || 'auto' }}
       LENGTH: ${{ inputs.length || '12' }}
+      STYLE: ${{ inputs.style || 'inside-out' }}
       MODEL: ${{ inputs.model || 'opencode-go/muse-ember-1.1-free' }}
       VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
       YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
@@ -123,6 +130,17 @@ jobs:
       - name: Run helper tests
         run: npm test
 
+      - name: Map story style to colour palette
+        run: |
+          case "$STYLE" in
+            inside-out|stick-story) echo "VIDEO_STYLE=mint" >> "$GITHUB_ENV" ;;
+            tall-tale) echo "VIDEO_STYLE=ember" >> "$GITHUB_ENV" ;;
+            paper-atlas) echo "VIDEO_STYLE=amber" >> "$GITHUB_ENV" ;;
+            deep-dive) echo "VIDEO_STYLE=ultra" >> "$GITHUB_ENV" ;;
+            night-file) echo "VIDEO_STYLE=midnight" >> "$GITHUB_ENV" ;;
+            *) echo "VIDEO_STYLE=mint" >> "$GITHUB_ENV" ;;
+          esac
+
       - name: Build isolated kids runtime
         run: |
           mkdir -p "$RUNNER_TEMP/kids-long"
@@ -139,7 +157,7 @@ jobs:
         run: |
           opencode --version
           node "$GITHUB_WORKSPACE/kids-long/write_script.mjs" \
-            --dir . --topic "$TOPIC" --length "$LENGTH" --model "$MODEL"
+            --dir . --topic "$TOPIC" --length "$LENGTH" --style "$STYLE" --model "$MODEL"
 
       - name: Narrate
         working-directory: ${{ runner.temp }}/kids-long

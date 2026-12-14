@@ -11,6 +11,16 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 const topic = (args.topic || 'auto').trim();
 const length = String(args.length || '12');
 const model = (args.model || 'opencode-go/muse-ember-1.1-free').trim();
+const style = (args.style || 'inside-out').trim();
+
+const STYLE_NOTES = {
+  'inside-out': 'Flat 2D cutaway explainer. Show simple inner workings with bright labels and friendly arrows.',
+  'stick-story': 'Simple stick-figure characters with bold outlines and expressive poses. Tell the story through clear actions.',
+  'tall-tale': 'Playful exaggerated characters in a sunny, simple world. Big smiles, gentle humour, no scary moments.',
+  'paper-atlas': 'Cut-paper shapes and simple maps/collages. Soft shadows, craft look, no photorealism.',
+  'deep-dive': 'Clean bright diagrams with zoomed-in details and gentle infographic panels. No dark or technical clutter.',
+  'night-file': 'Calm dusk palette with soft stars and lanterns. Keep it cosy and reassuring, never frightening.'
+};
 
 const BEATS = { '10': 64, '12': 80, '15': 100 };
 const WORDS = { '10': 820, '12': 1000, '15': 1250 };
@@ -18,7 +28,8 @@ const beatsTarget = BEATS[length] || BEATS['12'];
 const wordsTarget = WORDS[length] || WORDS['12'];
 
 const basePrompt = fs.readFileSync(path.join(repoRoot, 'kids-long', 'prompt.md'), 'utf8');
-const prompt = `${basePrompt}\n\nTASK:\nTopic: ${topic === 'auto' ? 'choose a fresh, original kids learning topic' : topic}\nLength: ${length} minutes\nBeat count: ${beatsTarget} (allow at most 2 either way)\nTotal narration words: about ${wordsTarget}\n`;
+const styleNote = STYLE_NOTES[style] || STYLE_NOTES['inside-out'];
+const prompt = `${basePrompt}\n\nTASK:\nTopic: ${topic === 'auto' ? 'choose a fresh, original kids learning topic' : topic}\nLength: ${length} minutes\nStyle: ${style} — ${styleNote}\nBeat count: ${beatsTarget} (allow at most 2 either way)\nTotal narration words: about ${wordsTarget}\n`;
 
 const models = [model, 'opencode-go/muse-ember-1.1-free', 'opencode-go/beam-contributor', 'opencode-go/iceman-contributor-free'];
 const unique = [...new Set(models)];
