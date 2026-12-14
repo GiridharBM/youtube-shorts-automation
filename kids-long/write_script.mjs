@@ -22,10 +22,12 @@ const STYLE_NOTES = {
   'night-file': 'Calm dusk palette with soft stars and lanterns. Keep it cosy and reassuring, never frightening.'
 };
 
-const BEATS = { '10': 64, '12': 80, '15': 100 };
-const WORDS = { '10': 820, '12': 1000, '15': 1250 };
-const beatsTarget = BEATS[length] || BEATS['12'];
-const wordsTarget = WORDS[length] || WORDS['12'];
+const minutes = Number(length);
+if (!Number.isFinite(minutes) || minutes < 1 || minutes > 15) {
+  throw new Error(`length must be between 1 and 15 minutes, got ${length}`);
+}
+const beatsTarget = Math.max(4, Math.round(minutes * 6.7));
+const wordsTarget = Math.max(40, Math.round(minutes * 83));
 
 const basePrompt = fs.readFileSync(path.join(repoRoot, 'kids-long', 'prompt.md'), 'utf8');
 const styleNote = STYLE_NOTES[style] || STYLE_NOTES['inside-out'];

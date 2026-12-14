@@ -12,11 +12,10 @@ on:
         default: auto
         type: string
       length:
-        description: Target length in minutes
+        description: Target length in minutes (1 to 15)
         required: true
         default: "12"
-        type: choice
-        options: ["10", "12", "15"]
+        type: string
       style:
         description: Visual style for the story
         required: true

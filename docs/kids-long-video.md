@@ -7,7 +7,8 @@ It is separate from the Shorts workflows and does not modify them.
 
 - Runs once daily at **04:00 UTC / 09:30 IST**, or manually via **Run workflow**.
 - `topic`: `auto` or a specific topic.
-- `length`: 10, 12, or 15 minutes (default 12).
+- `length`: any value from **1 to 15 minutes** (default 12). The storyboard scales to about 6.7 beats and
+  83 narration words per minute; values outside the range fail before generation.
 - `style`: one of `inside-out`, `stick-story`, `tall-tale`, `paper-atlas`, `deep-dive`, `night-file`
   (default `inside-out`). The style guides the storyboard prompt and maps to a colour palette:
   `mint`, `ember`, `amber`, `ultra`, or `midnight`.
