@@ -31,8 +31,8 @@ captions:
   compute_type: "int8"
 
 video:
-  width: 1080
-  height: 1920
+  width: 1920
+  height: 1080
   fps: 24
   jpeg_q: 0.93
   style: "mint"

@@ -46,10 +46,11 @@ async function openPage(port) {
   const chrome = spawn(CHROME, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
-    '--window-size=1080,1920', '--force-device-scale-factor=1',
+    '--window-size=1920,1080', '--force-device-scale-factor=1',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    '--disable-dev-shm-usage', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader',
-    '--use-angle=swiftshader', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'
+    '--disable-dev-shm-usage', '--ignore-gpu-blocklist',
+    ...(process.env.SOFTWARE_GL === '1' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : []),
+    ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'
   ], { stdio: 'ignore' });
   let dbg;
   for (let i = 0; i < 300 && !dbg; i++) {

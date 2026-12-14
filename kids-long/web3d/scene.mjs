@@ -13,11 +13,11 @@ const display = document.getElementById('cv');
 const ctx = display.getContext('2d');
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, alpha: false });
 renderer.setPixelRatio(1);
-renderer.setSize(540, 960, false);
+renderer.setSize(960, 540, false);
 renderer.setClearColor(0xbfe9ff, 1);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, 540 / 960, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(45, 960 / 540, 0.1, 1000);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x889977, 1.5);
 scene.add(hemi);
 const sunLight = new THREE.DirectionalLight(0xffffff, 1.1);
@@ -111,8 +111,8 @@ function buildBeat(index) {
   const text = `${beat.visual || ''} ${beat.text || ''}`.toLowerCase();
   dynamic.clear();
   dynamic.add(ground());
-  dynamic.add(tree(-3.4, -2));
-  dynamic.add(tree(3.2, -2.4, /apple|fruit|count/.test(text)));
+  dynamic.add(tree(-3.8, -2));
+  dynamic.add(tree(3.6, -2.4, /apple|fruit|count/.test(text)));
   const sun = ball(0.7, palette.bg === 0x2b3d6b ? 0xffe9a0 : 0xffe066, 2.6, 4.2, -5);
   dynamic.add(sun);
 
@@ -141,7 +141,7 @@ function wrap(text, maxChars) {
 }
 
 function drawCaptions(t, beat) {
-  const W = 1080, H = 1920;
+  const W = 1920, H = 1080;
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(glCanvas, 0, 0, W, H);
@@ -152,19 +152,19 @@ function drawCaptions(t, beat) {
   ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 14;
   ctx.fillStyle = '#ffffff';
   const overlay = String(beat.overlay || '').toUpperCase();
-  ctx.strokeText(overlay, W / 2, 1480); ctx.fillText(overlay, W / 2, 1480);
+  ctx.strokeText(overlay, W / 2, 820); ctx.fillText(overlay, W / 2, 820);
 
-  const lineWords = wrap(beat.text || '', 34).slice(0, 2);
-  ctx.font = '700 40px sans-serif'; ctx.lineWidth = 8;
+  const lineWords = wrap(beat.text || '', 48).slice(0, 2);
+  ctx.font = '700 44px sans-serif'; ctx.lineWidth = 8;
   lineWords.forEach((l, i) => {
-    ctx.strokeText(l, W / 2, 1580 + i * 52); ctx.fillText(l, W / 2, 1580 + i * 52);
+    ctx.strokeText(l, W / 2, 900 + i * 54); ctx.fillText(l, W / 2, 900 + i * 54);
   });
 
   const word = words.find(w => w.line === currentBeat && t >= w.s && t <= w.e);
   if (word) {
-    ctx.font = '900 52px sans-serif'; ctx.lineWidth = 10;
-    ctx.strokeText(word.w.toUpperCase(), W / 2, 1730); ctx.fillStyle = '#ffd23f';
-    ctx.fillText(word.w.toUpperCase(), W / 2, 1730);
+    ctx.font = '900 56px sans-serif'; ctx.lineWidth = 10;
+    ctx.strokeText(word.w.toUpperCase(), W / 2, 1000); ctx.fillStyle = '#ffd23f';
+    ctx.fillText(word.w.toUpperCase(), W / 2, 1000);
   }
 }
 
@@ -198,7 +198,7 @@ window.K3D = {
       u.bus.position.x = Math.sin(time * 0.35) * 0.6;
     }
     if (u.type === 'garden') dynamic.children.forEach((c, i) => { if (c.isMesh) c.rotation.z = Math.sin(time * 2 + i) * 0.08; });
-    camera.position.set(Math.sin(time * 0.18) * 1.1, 1.6 + Math.sin(time * 0.12) * 0.25, 5.4 + Math.cos(time * 0.15) * 0.35);
+    camera.position.set(Math.sin(time * 0.18) * 0.7, 1.6 + Math.sin(time * 0.12) * 0.2, 6.8 + Math.cos(time * 0.15) * 0.3);
     camera.lookAt(0, 1.25, 0);
     renderer.render(scene, camera);
     drawCaptions(time, beat);

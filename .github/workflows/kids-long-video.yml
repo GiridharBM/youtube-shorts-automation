@@ -90,6 +90,7 @@ jobs:
       VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
       YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
       RENDER_3D: ${{ inputs.render_3d }}
+      SOFTWARE_GL: ${{ inputs.render_3d && '1' || '' }}
       DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.upload_to_youtube) && 'false' || 'true' }}
 
     steps:
