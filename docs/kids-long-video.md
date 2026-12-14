@@ -23,7 +23,7 @@ It is separate from the Shorts workflows and does not modify them.
 ## How it works
 
 1. Copies `shorts-factory/` into an isolated `$RUNNER_TEMP/kids-long` runtime so the Shorts pipeline is untouched.
-2. Overwrites its config with `kids-long/config.yaml`: 80 beats, ~1000 words, 24 fps, 1080x1920, gentle kids tone.
+2. Overwrites its config with `kids-long/config.yaml`: 80 beats, ~1000 words, 24 fps, **1920x1080 landscape**, gentle kids tone. The 2.5D path renders at 960x540 internally and upscales to the 1920x1080 master with a safe area so characters stay inside the frame.
 3. `kids-long/write_script.mjs` asks a free OpenCode model for a strict JSON storyboard, retries and rotates free models on transient errors, and writes `build/script.json`.
 4. Reuses `tts.py`, `words.py`, `stage.py`, and `capture.mjs` from the runtime to render the 2D animation.
 5. `render.py` muxes narration. `kids-long/upload.py` uploads with `selfDeclaredMadeForKids: true`.
