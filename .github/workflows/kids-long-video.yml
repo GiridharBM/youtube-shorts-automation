@@ -129,6 +129,8 @@ jobs:
           cp -r shorts-factory/. "$RUNNER_TEMP/kids-long/"
           cp kids-long/config.yaml "$RUNNER_TEMP/kids-long/config.yaml"
           cp kids-long/upload.py "$RUNNER_TEMP/kids-long/scripts/upload.py"
+          cp kids-long/tts.py "$RUNNER_TEMP/kids-long/scripts/tts.py"
+          cp kids-long/render.py "$RUNNER_TEMP/kids-long/scripts/render.py"
 
       - name: Write the long storyboard
         working-directory: ${{ runner.temp }}/kids-long
