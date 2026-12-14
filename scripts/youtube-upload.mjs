@@ -62,7 +62,11 @@ export function buildMetadata(script, style = '') {
   const title = cleanText(script.title, 100) || 'Faceless Short';
   const summary = typeof script.description === 'string' ? cleanText(script.description, 500) : '';
   const sources = Array.isArray(script.sources)
-    ? script.sources.filter(source => typeof source === 'string' && source.trim()).slice(0, 8)
+    ? script.sources
+        .filter(source => typeof source === 'string' && source.trim())
+        .map(source => cleanText(source, 500))
+        .filter(Boolean)
+        .slice(0, 8)
     : [];
 
   const description = [
