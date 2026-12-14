@@ -159,7 +159,7 @@ jobs:
         if: ${{ inputs.upload_from_artifact_id == '' }}
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || inputs.model }}
         run: |
           set -euo pipefail
           if [ -z "${OPENCODE_API_KEY:-}" ]; then
@@ -186,7 +186,7 @@ jobs:
         timeout-minutes: 210
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || inputs.model }}
           FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
           TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
@@ -310,8 +310,31 @@ jobs:
             exit 1
           fi
 
+          run_agent() {
+            local kind="$1" prompt="$2" status=0 attempt model
+            local models
+            if [[ "$MODEL" == *-free || "$MODEL" == *contributor* ]]; then
+              models=("$MODEL" opencode-go/muse-ember-1.1-free opencode-go/beam-contributor opencode-go/iceman-contributor-free)
+            else
+              models=("$MODEL" "$MODEL" "$MODEL")
+            fi
+            for attempt in 1 2 3; do
+              model="${models[$((attempt - 1))]}"
+              if [ "$attempt" -gt 1 ]; then
+                rm -rf "$GENERATED_ROOT/$SHORT_NAME-$kind"
+                sleep $((attempt - 1))
+              fi
+              status=0
+              echo "::notice::$kind generation attempt $attempt with $model"
+              opencode run --standalone --model "$model" --agent build --auto --archived "$(cat "$prompt")" || status=$?
+              if [ "$status" -eq 0 ]; then return 0; fi
+              echo "::warning::$kind attempt $attempt with $model exited $status; rotating model"
+            done
+            return 1
+          }
+
           fact_status=0
-          opencode run --standalone --model "$MODEL" --agent build --auto --archived "$(cat "$GENERATED_ROOT/fact-prompt.txt")" || fact_status=$?
+          run_agent fact "$GENERATED_ROOT/fact-prompt.txt" || fact_status=$?
 
           # In auto mode the story follows the subject the fact short chose, when it is readable.
           story_topic="$fact_topic"
@@ -330,7 +353,7 @@ jobs:
           fi
 
           story_status=0
-          opencode run --standalone --model "$MODEL" --agent build --auto --archived "$(cat "$GENERATED_ROOT/story-prompt.txt")" || story_status=$?
+          run_agent story "$GENERATED_ROOT/story-prompt.txt" || story_status=$?
 
           if [ "$fact_status" -ne 0 ] || [ "$story_status" -ne 0 ]; then
             echo "::warning::An OpenCode run exited non-zero (fact $fact_status, story $story_status). The collection step decides whether usable videos were produced."
@@ -381,7 +404,7 @@ jobs:
         env:
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
-          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || inputs.model }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
@@ -550,7 +573,7 @@ jobs:
         env:
           FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
-          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/glm-5.3-flash' || inputs.model }}
+          MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || inputs.model }}
           UPLOAD_REQUESTED: ${{ github.event_name == 'schedule' && 'true' || inputs.upload_to_youtube }}
         run: |
           {
