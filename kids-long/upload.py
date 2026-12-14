@@ -106,8 +106,8 @@ def main() -> None:
     script = read_json(BUILD / "script.json") or die("build/script.json missing")
 
     dur = ffprobe_duration(video)
-    if dur < 300:
-        die(f"video is only {dur:.1f}s; this workflow makes 10-15 min videos")
+    if dur < 60:
+        die(f"video is only {dur:.1f}s; this workflow makes 1-15 min videos")
     if os.environ.get("DRY_RUN", "").strip().lower() in ("1", "true", "yes"):
         log(f"DRY_RUN set — not uploading. Would publish {script['title']!r} "
             f"as {cfg['youtube']['privacy']} ({dur:.1f}s)")
