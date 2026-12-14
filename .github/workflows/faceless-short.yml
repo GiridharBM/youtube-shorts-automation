@@ -93,7 +93,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write          # needed to dispatch the next short in the chain
 
 concurrency:
   group: faceless-shorts-${{ github.ref }}
@@ -563,3 +563,41 @@ jobs:
               fi
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Chain the next short (daily cap 24 videos)
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEXT_WORKFLOW: shorts-factory.yml
+          VIDEO_CAP: '24'
+          NEXT_INPUTS: '{"topic":"auto","style":"auto","model":"opencode-go/muse-ember-1.1-free","voice":"piper:en_US-ryan-high","upload_to_youtube":"true","youtube_visibility":"unlisted","fps":"30"}'
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+          token = os.environ['GITHUB_TOKEN']
+          repo = os.environ['GITHUB_REPOSITORY']
+          headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'opencode'}
+          base = f'https://api.github.com/repos/{repo}/actions'
+          midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+          runs = json.load(urllib.request.urlopen(urllib.request.Request(base + '/runs?per_page=100', headers=headers), timeout=30))['workflow_runs']
+          videos = 0
+          for run in runs:
+              created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+              if created < midnight:
+                  continue
+              path = run.get('path', '')
+              if path.endswith('shorts-factory.yml'):
+                  videos += 1
+              elif path.endswith('faceless-short.yml'):
+                  videos += 2
+          cap = int(os.environ['VIDEO_CAP'])
+          print(f'Videos today: {videos}/{cap}')
+          if videos >= cap:
+              print('Daily cap reached; stopping chain.')
+          else:
+              body = {'ref': 'main', 'inputs': json.loads(os.environ['NEXT_INPUTS'])}
+              req = urllib.request.Request(base + '/workflows/' + os.environ['NEXT_WORKFLOW'] + '/dispatches', data=json.dumps(body).encode(), headers={**headers, 'Content-Type': 'application/json'}, method='POST')
+              urllib.request.urlopen(req, timeout=30)
+              print('Dispatched', os.environ['NEXT_WORKFLOW'])
+          PY
