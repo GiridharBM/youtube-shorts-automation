@@ -275,7 +275,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: faceless-short.yml
           VIDEO_CAP: '24'
-          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/glm-5.3-flash","upload_to_youtube":"true","youtube_visibility":"private","upload_from_artifact_id":""}'
+          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/muse-ember-1.1-free","upload_to_youtube":"true","youtube_visibility":"private","upload_from_artifact_id":""}'
         run: |
           python3 - <<'PY'
           import json, os, urllib.request

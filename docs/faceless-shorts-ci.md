@@ -15,7 +15,7 @@ There are two workflows, and they produce very different videos.
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
-| Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | `opencode-go/glm-5.3-flash` on schedule; any model manually |
+| Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually |
 | Upload | unlisted on schedule, private on manual runs | private on schedule and manual runs |
 
 The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Both remaining workflows use the
@@ -107,8 +107,9 @@ OpenCode Go models and all $0 OpenCode free models from the current catalog. Pri
   `longcat-2.5`, `kimi-k3`, `kimi-k3.1-pro`, `grok-4.7`, `step-5`, `gemini-4-argon`, and
   `muse-spark-1.3-contributor`. `gemini-4-argon` is by far the most expensive at $4/$20.
 
-Scheduled and chained Shorts factory runs use `opencode-go/muse-ember-1.1-free`; scheduled and chained
-faceless runs use `opencode-go/glm-5.3-flash`. Manual runs can pick any listed model. Free offers are
+Scheduled and chained runs use only free models: `opencode-go/muse-ember-1.1-free` for both workflows,
+with rotation through other free OpenCode models when a run fails transiently. Manual runs can pick any
+listed model. Free offers are
 limited-time; if an ID leaves your catalog, the faceless-short preflight fails and lists what is
 available. The workflow never falls back to another provider or model.
 
@@ -196,7 +197,7 @@ dialog is unchanged and still lets you pick any input.
 - `shorts-factory.yml`: 8 runs/day at `00:00, 03:00, ... 21:00 UTC`. Uses `topic: auto`, `style: auto`,
   `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and unlisted upload.
 - `faceless-short.yml`: 8 runs/day at `01:30, 04:30, ... 22:30 UTC`. Uses `topic: auto`,
-  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/glm-5.3-flash`, and private
+  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/muse-ember-1.1-free`, and private
   upload. Each run makes two shorts, so this yields up to 16 shorts/day.
 
 Together the two workflows produce up to **24 videos/day**.
