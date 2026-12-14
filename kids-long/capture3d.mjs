@@ -71,8 +71,12 @@ async function openPage(port) {
       m.error ? p.rej(new Error(m.error.message)) : p.res(m.result);
     } else if (m.method === 'Runtime.exceptionThrown') {
       logs.push('EXCEPTION ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
-    } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
-      logs.push('ERROR ' + m.params.args.map(a => a.value ?? a.description).join(' '));
+    } else if (m.method === 'Runtime.consoleAPICalled') {
+      logs.push(`${m.params.type.toUpperCase()} ` + m.params.args.map(a => a.value ?? a.description).join(' '));
+    } else if (m.method === 'Network.loadingFailed') {
+      logs.push('NETWORK ' + (m.params.errorText || 'failed'));
+    } else if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) {
+      logs.push('HTTP ' + m.params.response.status + ' ' + m.params.response.url);
     }
   };
   const send = (method, params = {}) => new Promise((res, rej) => {
@@ -84,11 +88,15 @@ async function openPage(port) {
     return x.result.value;
   };
   await send('Runtime.enable');
+  await send('Network.enable');
   for (let i = 0; ; i++) {
     const st = await ev('window.K3D ? (K3D.bootError ? "ERR:" + K3D.bootError : K3D.ready) : false').catch(() => false);
     if (st === true) break;
     if (typeof st === 'string') throw new Error(`boot failed: ${st}\n${logs.join('\n')}`);
-    if (i > 1200) throw new Error(`boot timeout\n${logs.join('\n')}`);
+    if (i > 300) {
+      const diag = await ev('JSON.stringify({k3d:!!window.K3D, three:!!window.__THREE__, resources:performance.getEntriesByType("resource").map(r=>r.name)})').catch(e => String(e));
+      throw new Error(`boot timeout\n${logs.join('\n')}\nDIAG ${diag}`);
+    }
     await sleep(100);
   }
   const close = () => {

@@ -1,4 +1,5 @@
-import * as THREE from './vendor/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 
 const PALETTES = {
   mint:   { bg: 0xbfe9ff, ground: 0x8fd46a, sky: '#bfe9ff' },
@@ -24,6 +25,8 @@ const sunLight = new THREE.DirectionalLight(0xffffff, 1.1);
 sunLight.position.set(4, 8, 6);
 scene.add(sunLight);
 
+const gltfLoader = new GLTFLoader();
+const models = {};
 let lines = [], words = [], total = 0, palette = PALETTES.mint;
 let dynamic = new THREE.Group();
 scene.add(dynamic);
@@ -117,15 +120,23 @@ function buildBeat(index) {
   dynamic.add(sun);
 
   if (/bus|car|train|vehicle|wheels/.test(text)) {
-    const b = bus(); dynamic.add(b); dynamic.userData = { type: 'bus', bus: b };
+    if (models.bus) {
+      const m = models.bus.clone(true); m.position.set(0, 0, 0); m.rotation.y = Math.PI;
+      dynamic.add(m); dynamic.userData = { type: 'bus-model', model: m };
+    } else {
+      const b = bus(); dynamic.add(b); dynamic.userData = { type: 'bus', bus: b };
+    }
   } else if (/circle|square|triangle|shape|star/.test(text)) {
     const s = shapes(); dynamic.add(s); dynamic.userData = { type: 'shapes', shapes: s };
   } else if (/flower|garden|bee|sunshine/.test(text)) {
     for (let i = 0; i < 5; i++) dynamic.add(ball(0.16, [0xe63946, 0xf4a261, 0x9b5de5][i % 3], -1.6 + i * 0.8, 0.55, 1));
-    dynamic.add(animal('bee', 1.2, 1.5)); dynamic.userData = { type: 'garden' };
+    dynamic.add(models.mouse ? models.mouse.clone(true) : animal('bee', 1.2, 1.5));
+    if (models.mouse) { const mm = dynamic.children.at(-1); mm.position.set(1.2, 0, 1.5); mm.rotation.y = Math.PI; }
+    dynamic.userData = { type: 'garden' };
   } else {
-    dynamic.add(animal(/duck/.test(text) ? 'duck' : /bird/.test(text) ? 'bird' : /bee/.test(text) ? 'bee' : 'mouse', 0, 1));
-    dynamic.userData = { type: 'animal' };
+    const m = models.mouse ? models.mouse.clone(true) : animal('mouse', 0, 1);
+    if (models.mouse) { m.position.set(0, 0, 1); m.rotation.y = Math.PI - 0.2; }
+    dynamic.add(m); dynamic.userData = { type: 'animal' };
   }
   currentBeat = index;
 }
@@ -197,6 +208,14 @@ window.K3D = {
       u.bus.userData.wheels.forEach(w => { w.rotation.y = time * 3; });
       u.bus.position.x = Math.sin(time * 0.35) * 0.6;
     }
+    if (u.type === 'bus-model' && u.model) {
+      u.model.position.x = Math.sin(time * 0.35) * 0.6;
+      u.model.rotation.y = Math.PI + Math.sin(time * 0.25) * 0.08;
+    }
+    if (u.type === 'animal') {
+      const m = dynamic.children.at(-1);
+      if (m) m.position.y = Math.sin(time * 3) * 0.05;
+    }
     if (u.type === 'garden') dynamic.children.forEach((c, i) => { if (c.isMesh) c.rotation.z = Math.sin(time * 2 + i) * 0.08; });
     camera.position.set(Math.sin(time * 0.18) * 0.7, 1.6 + Math.sin(time * 0.12) * 0.2, 6.8 + Math.cos(time * 0.15) * 0.3);
     camera.lookAt(0, 1.25, 0);
@@ -215,6 +234,9 @@ window.K3D = {
     lines = l.lines || []; words = w || []; total = Number(l.duration) || 0;
     window.K3D.style = l.style || 'mint';
     if (!lines.length || !total) throw new Error('no lines.json data');
+    await Promise.allSettled(['mouse', 'bus'].map(async name => {
+      models[name] = (await gltfLoader.loadAsync(`./models/${name}.glb`)).scene;
+    }));
     window.K3D.ready = true;
   } catch (e) {
     window.K3D.bootError = String(e.message || e);
