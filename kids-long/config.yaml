@@ -1,0 +1,46 @@
+# Long-form kids animation config. Copied over the shorts-factory runtime at CI time.
+channel:
+  niche: "original gentle learning stories for young children, inspired by public-domain nursery rhymes and everyday routines"
+  audience: "children aged 3-7 and their parents"
+  tone: "slow, warm, happy and repetitive; simple words; no brands; no scary themes"
+  language: "en"
+
+script:
+  beats: 80
+  target_words: 1000
+  max_title_chars: 90
+
+opencode:
+  model: ""
+  extra_args: ""
+  attempts: 3
+
+voice:
+  select: "piper:en_US-amy-medium"
+  backend: "piper"
+  piper_voice: "en_US-amy-medium"
+  name: "en-US-JennyNeural"
+  rate: "-10%"
+  pitch: "+0Hz"
+  gap_ms: 220
+  attempts: 6
+  pace_s: 1.1
+
+captions:
+  whisper_model: "small"
+  compute_type: "int8"
+
+video:
+  width: 1080
+  height: 1920
+  fps: 24
+  jpeg_q: 0.93
+  style: "mint"
+  crf: 22
+  music: ""
+  music_db: -26
+
+youtube:
+  category_id: "27"
+  privacy: "unlisted"
+  made_for_kids: true
