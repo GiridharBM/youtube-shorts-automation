@@ -210,6 +210,13 @@ dialog is unchanged and still lets you pick any input.
 
 Together the two workflows produce up to **24 videos/day**.
 
+When either workflow finishes successfully, a final step counts all runs created since UTC midnight
+(Shorts factory = 1 video, faceless Shorts = 2) and, while the total is **below 24**, dispatches the
+other workflow with the same fixed settings above. Starting either workflow manually therefore starts
+a chain that alternates between the two until the daily cap is reached. Scheduled runs obey the same
+cap, so cron and chaining together never exceed 24 videos/day. Both workflows need `actions: write`
+permission for the dispatch.
+
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.
 
 ## Artifacts and YouTube report

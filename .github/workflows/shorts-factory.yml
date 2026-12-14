@@ -93,6 +93,7 @@ defaults:
 
 permissions:
   contents: write          # needed to commit the published-topics ledger
+  actions: write           # needed to dispatch the next short in the chain
 
 concurrency:
   group: shorts-factory
@@ -259,3 +260,41 @@ jobs:
             echo "a canvas error (see the \`check\` step), an expired YouTube"
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Chain the next short (daily cap 24 videos)
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEXT_WORKFLOW: faceless-short.yml
+          VIDEO_CAP: '24'
+          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/glm-5.3-flash","upload_to_youtube":"true","youtube_visibility":"private","upload_from_artifact_id":""}'
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+          token = os.environ['GITHUB_TOKEN']
+          repo = os.environ['GITHUB_REPOSITORY']
+          headers = {'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'opencode'}
+          base = f'https://api.github.com/repos/{repo}/actions'
+          midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+          runs = json.load(urllib.request.urlopen(urllib.request.Request(base + '/runs?per_page=100', headers=headers), timeout=30))['workflow_runs']
+          videos = 0
+          for run in runs:
+              created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+              if created < midnight:
+                  continue
+              path = run.get('path', '')
+              if path.endswith('shorts-factory.yml'):
+                  videos += 1
+              elif path.endswith('faceless-short.yml'):
+                  videos += 2
+          cap = int(os.environ['VIDEO_CAP'])
+          print(f'Videos today: {videos}/{cap}')
+          if videos >= cap:
+              print('Daily cap reached; stopping chain.')
+          else:
+              body = {'ref': 'main', 'inputs': json.loads(os.environ['NEXT_INPUTS'])}
+              req = urllib.request.Request(base + '/workflows/' + os.environ['NEXT_WORKFLOW'] + '/dispatches', data=json.dumps(body).encode(), headers={**headers, 'Content-Type': 'application/json'}, method='POST')
+              urllib.request.urlopen(req, timeout=30)
+              print('Dispatched', os.environ['NEXT_WORKFLOW'])
+          PY
