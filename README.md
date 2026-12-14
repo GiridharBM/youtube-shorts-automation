@@ -22,8 +22,16 @@ triggered manually (set `upload_to_youtube` to `false` for a dry run).
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the
 title it wrote. Type a topic instead to pin both videos to it. A run with one 3D style and one 2D style
 takes roughly 1.5-2 hours on a hosted CPU runner; the 3D render is the slow part, not the model.
-Manual runs can choose any model in the dropdown, including the free contributor models; scheduled Shorts
-factory uses a free model, while scheduled faceless Shorts uses `opencode-go/glm-5.3-flash` because free
-models have been unreliable on the long run.
+Manual runs can choose any model in the dropdown, including the free contributor models; all scheduled
+and chained runs use the free `opencode-go/muse-ember-1.1-free` model.
 See [`docs/faceless-shorts-ci.md`](docs/faceless-shorts-ci.md) for the Go credential, YouTube OAuth
 setup, runner requirements, inputs, artifact locations, and both daily schedules.
+
+## Kids long animation workflow
+
+`.github/workflows/kids-long-video.yml` is a separate workflow for original 10-15 minute children's
+animations. It runs once daily at 04:00 UTC and can also be triggered manually with `topic`, `length`
+(10/12/15), a free model, voice, and visibility. It builds an isolated runtime from `shorts-factory/`,
+writes a storyboard with original characters (public-domain rhymes only), renders 2D at 24 fps, and
+uploads with `selfDeclaredMadeForKids: true`. It does not touch the Shorts workflows.
+Runtime is roughly 1-3 hours per video, so expect one long video per day.

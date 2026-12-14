@@ -1,0 +1,35 @@
+# Kids long animation workflow
+
+`.github/workflows/kids-long-video.yml` produces original 10-15 minute animated videos for children.
+It is separate from the Shorts workflows and does not modify them.
+
+## Schedule and inputs
+
+- Runs once daily at **04:00 UTC / 09:30 IST**, or manually via **Run workflow**.
+- `topic`: `auto` or a specific topic.
+- `length`: 10, 12, or 15 minutes (default 12).
+- `model`: a free OpenCode model only (default `opencode-go/muse-ember-1.1-free`).
+- `voice`: Piper English voice (default `piper:en_US-amy-medium`).
+- `upload_to_youtube`: true by default; set false for a dry run.
+- `youtube_visibility`: unlisted by default; private or public also allowed.
+
+## How it works
+
+1. Copies `shorts-factory/` into an isolated `$RUNNER_TEMP/kids-long` runtime so the Shorts pipeline is untouched.
+2. Overwrites its config with `kids-long/config.yaml`: 80 beats, ~1000 words, 24 fps, 1080x1920, gentle kids tone.
+3. `kids-long/write_script.mjs` asks a free OpenCode model for a strict JSON storyboard, retries and rotates free models on transient errors, and writes `build/script.json`.
+4. Reuses `tts.py`, `words.py`, `stage.py`, and `capture.mjs` from the runtime to render the 2D animation.
+5. `render.py` muxes narration. `kids-long/upload.py` uploads with `selfDeclaredMadeForKids: true`.
+6. The MP4, storyboard, contact sheet, and upload report are saved as an artifact for 14 days.
+
+## Content rules
+
+Use original characters and settings. Public-domain nursery rhymes are allowed. Do not copy modern TV
+shows, brands, characters, or copyrighted songs. No scary themes, violence, product placement, or branding.
+The upload is declared made-for-kids, so comments and personalized ads are disabled by YouTube.
+
+## Limits
+
+A 12-minute 2D render takes roughly 1-3 hours on a hosted CPU runner, so the job timeout is 360 minutes
+and the cron is one run per day. The channel's own upload limit still applies. Free models can hit usage
+limits; the script step retries and rotates free models, but a hard limit can still fail the run.

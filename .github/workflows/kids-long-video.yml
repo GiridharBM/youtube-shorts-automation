@@ -1,0 +1,191 @@
+name: Kids long animation (10-15 min)
+
+on:
+  # One long video per day, away from the Shorts cron slots.
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: Topic for the story, or "auto" to let the model choose
+        required: false
+        default: auto
+        type: string
+      length:
+        description: Target length in minutes
+        required: true
+        default: "12"
+        type: choice
+        options: ["10", "12", "15"]
+      model:
+        description: Free OpenCode model used to write the storyboard
+        required: true
+        default: opencode-go/muse-ember-1.1-free
+        type: choice
+        options:
+          - opencode-go/muse-ember-1.1-free
+          - opencode-go/subq-savant-1.4-free
+          - opencode-go/beam-contributor
+          - opencode-go/iceman-contributor-free
+          - opencode/muse-ember-1.1-free
+          - opencode/subq-savant-1.4-free
+          - opencode/flint-v1.1-free
+          - opencode/tidepool-alpha-free
+          - opencode/hy4-flash-free
+          - opencode/iceman-free
+          - opencode/deepseek-v4.1-flash-free
+          - opencode/nemotron-3.5-super-vl-free
+          - opencode/mimo-v2.6-flash-free
+          - opencode/nemotron-3.5-lightning-free
+          - opencode/big-pickle
+      voice:
+        description: Narration voice
+        required: true
+        default: "piper:en_US-amy-medium"
+        type: choice
+        options:
+          - "piper:en_US-amy-medium"
+          - "piper:en_US-lessac-high"
+          - "piper:en_US-ryan-high"
+      upload_to_youtube:
+        description: Upload the finished video (declared made-for-kids)
+        required: true
+        default: true
+        type: boolean
+      youtube_visibility:
+        description: YouTube visibility
+        required: true
+        default: unlisted
+        type: choice
+        options: [unlisted, private, public]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: kids-long-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  make-long-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    env:
+      TOPIC: ${{ inputs.topic || 'auto' }}
+      LENGTH: ${{ inputs.length || '12' }}
+      MODEL: ${{ inputs.model || 'opencode-go/muse-ember-1.1-free' }}
+      VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
+      YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
+      DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.upload_to_youtube) && 'false' || 'true' }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: shorts-factory/requirements.txt
+
+      - name: Install media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-inter unzip
+
+      - name: Verify Chrome
+        run: |
+          for browser in google-chrome google-chrome-stable chromium chromium-browser; do
+            if command -v "$browser" >/dev/null 2>&1; then "$browser" --version; exit 0; fi
+          done
+          echo "::error::no Chrome on the runner"; exit 1
+
+      - name: Install Python dependencies
+        run: python -m pip install -r shorts-factory/requirements.txt
+
+      - name: Install OpenCode CLI
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Run helper tests
+        run: npm test
+
+      - name: Build isolated kids runtime
+        run: |
+          mkdir -p "$RUNNER_TEMP/kids-long"
+          cp -r shorts-factory/. "$RUNNER_TEMP/kids-long/"
+          cp kids-long/config.yaml "$RUNNER_TEMP/kids-long/config.yaml"
+          cp kids-long/upload.py "$RUNNER_TEMP/kids-long/scripts/upload.py"
+
+      - name: Write the long storyboard
+        working-directory: ${{ runner.temp }}/kids-long
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          opencode --version
+          node "$GITHUB_WORKSPACE/kids-long/write_script.mjs" \
+            --dir . --topic "$TOPIC" --length "$LENGTH" --model "$MODEL"
+
+      - name: Narrate
+        working-directory: ${{ runner.temp }}/kids-long
+        run: python scripts/tts.py
+
+      - name: Word timings
+        working-directory: ${{ runner.temp }}/kids-long
+        run: python scripts/words.py
+
+      - name: Stage for renderer
+        working-directory: ${{ runner.temp }}/kids-long
+        run: python scripts/stage.py
+
+      - name: Check every frame renders
+        working-directory: ${{ runner.temp }}/kids-long
+        run: node tools/capture.mjs check
+
+      - name: Contact sheet
+        working-directory: ${{ runner.temp }}/kids-long
+        run: node tools/capture.mjs sheet build/review/sheet.jpg 1 8
+
+      - name: Capture animation
+        working-directory: ${{ runner.temp }}/kids-long
+        run: node tools/capture.mjs video build/visual.mp4
+
+      - name: Mux narration
+        working-directory: ${{ runner.temp }}/kids-long
+        run: python scripts/render.py
+
+      - name: Keep video as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-long-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/kids-long/build/final.mp4
+            ${{ runner.temp }}/kids-long/build/script.json
+            ${{ runner.temp }}/kids-long/build/review/sheet.jpg
+            ${{ runner.temp }}/kids-long/build/upload.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload to YouTube as made-for-kids
+        if: success() && env.DRY_RUN == 'false'
+        working-directory: ${{ runner.temp }}/kids-long
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python scripts/upload.py
