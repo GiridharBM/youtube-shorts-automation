@@ -2,7 +2,7 @@
 
 `.github/workflows/faceless-short.yml` generates **two** vertical Shorts with the vendored
 [`faceless-shorts`](../.opencode/skills/faceless-shorts/SKILL.md) skill, then uploads both to YouTube by
-default. It runs **8 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
+default. It runs **4 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
 it does not run on pushes.
 
 ## Which workflow is which
@@ -11,7 +11,7 @@ There are two workflows, and they produce very different videos.
 
 | | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Trigger | 8 scheduled runs/day + manual | 8 scheduled runs/day + manual |
+| Trigger | 4 scheduled runs/day + manual | 4 scheduled runs/day + manual |
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
@@ -170,7 +170,7 @@ content is directed to children. Review YouTube's synthetic/altered-media disclo
 metadata does not set `status.containsSyntheticMedia`.
 
 The API has a separate bucket of 100 `videos.insert` calls/day plus 10,000 units/day for other methods.
-A thumbnail costs about 50 units and a processing poll 1, so 24 uploads/day fits the default upload
+A thumbnail costs about 50 units and a processing poll 1, so 12 uploads/day fits the default upload
 bucket. The channel's own daily upload limit still applies; check both if volume increases.
 
 ## Run the workflow
@@ -194,15 +194,15 @@ individual generation/upload steps. Fork pull requests never receive these secre
 Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
 dialog is unchanged and still lets you pick any input.
 
-- `shorts-factory.yml`: 8 runs/day at `00:00, 03:00, ... 21:00 UTC`. Uses `topic: auto`, `style: auto`,
+- `shorts-factory.yml`: 4 runs/day at `00:00, 06:00, 12:00, 18:00 UTC`. Uses `topic: auto`, `style: auto`,
   `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
   Topic selection is demand-fed: the script prompt receives Google Trends India RSS titles and YouTube
   autocomplete suggestions (fail-soft if either fetch fails), a recurring-series list from
   `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, and a
   curiosity-gap title rule.
-- `faceless-short.yml`: 8 runs/day at `01:30, 04:30, ... 22:30 UTC`. Uses `topic: auto`,
+- `faceless-short.yml`: 4 runs/day at `03:30, 09:30, 15:30, 21:30 UTC`. Uses `topic: auto`,
   `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/muse-ember-1.1-free`, and
-  **public** upload. Each run makes two shorts, so this yields up to 16 shorts/day. Manual runs keep
+  **public** upload. Each run makes two shorts, so this yields up to 8 shorts/day. Manual runs keep
   whatever visibility/model you pick in the dialog.
 
 Weekly views review (manual — Studio data is not accessible from CI): export impressions, CTR,
@@ -210,13 +210,13 @@ average view duration, and returning-vs-new viewers per video, note the top 3 an
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together the two workflows produce up to **24 videos/day**.
+Together the two workflows produce up to **12 videos/day** (the safe state: 4 factory + 8 faceless).
 
 When either workflow finishes successfully, a final step counts all runs created since UTC midnight
-(Shorts factory = 1 video, faceless Shorts = 2) and, while the total is **below 24**, dispatches the
+(Shorts factory = 1 video, faceless Shorts = 2) and, while the total is **below 12**, dispatches the
 other workflow with the same fixed settings above. Starting either workflow manually therefore starts
 a chain that alternates between the two until the daily cap is reached. Scheduled runs obey the same
-cap, so cron and chaining together never exceed 24 videos/day. Both workflows need `actions: write`
+cap, so cron and chaining together never exceed 12 videos/day. Both workflows need `actions: write`
 permission for the dispatch.
 
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.

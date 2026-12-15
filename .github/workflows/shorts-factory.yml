@@ -1,11 +1,12 @@
 name: Shorts factory (animated)
 
 on:
-  # 8 runs/day at 00:00, 03:00, ... 21:00 UTC. Scheduled runs are free-model,
-  # unlisted uploads; manual dispatch still takes every input from the UI.
+  # Safe state: 4 runs/day at 00:00, 06:00, 12:00, 18:00 UTC (12 videos/day combined
+  # with faceless-short). Scheduled runs are free-model, public uploads; manual
+  # dispatch still takes every input from the UI.
   # GitHub's scheduler can fire late or skip under load.
   schedule:
-    - cron: "0 0,3,6,9,12,15,18,21 * * *"
+    - cron: "0 0,6,12,18 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -269,12 +270,12 @@ jobs:
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Chain the next short (daily cap 24 videos)
+      - name: Chain the next short (daily cap 12 videos)
         if: success()
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: faceless-short.yml
-          VIDEO_CAP: '24'
+          VIDEO_CAP: '12'
           NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/muse-ember-1.1-free","upload_to_youtube":"true","youtube_visibility":"public","upload_from_artifact_id":""}'
         run: |
           python3 - <<'PY'
