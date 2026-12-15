@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { makeEngine, lightRig } from './engine.js';
 
 const PALETTES = {
-  mint:   { bg: 0xbfe9ff, ground: 0x8fd46a, sky: '#bfe9ff' },
+  mint:   { bg: 0x8ecfee, ground: 0x8fd46a, sky: '#8ecfee' },
   ember:  { bg: 0xffd9a0, ground: 0xf0b46a, sky: '#ffd9a0' },
   amber:  { bg: 0xffe9b0, ground: 0xd8c07a, sky: '#ffe9b0' },
   ultra:  { bg: 0xcfe8ff, ground: 0x9bd0a0, sky: '#cfe8ff' },
@@ -12,18 +13,16 @@ const PALETTES = {
 const glCanvas = document.getElementById('gl');
 const display = document.getElementById('cv');
 const ctx = display.getContext('2d');
-const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, alpha: false });
-renderer.setPixelRatio(1);
-renderer.setSize(960, 540, false);
-renderer.setClearColor(0xbfe9ff, 1);
+// Skill engine (tall-tale core/engine.js): Neutral tone mapping, soft shadows,
+// RoomEnvironment light. Bloom/DOF stay off for kids renders (see E.render look).
+const E = makeEngine(glCanvas, { w: 960, h: 540, samples: 0, shadowSize: 1024 });
+const renderer = E.renderer;
 
 const scene = new THREE.Scene();
+scene.environment = E.envMap;
+scene.environmentIntensity = 0.35;
 const camera = new THREE.PerspectiveCamera(45, 960 / 540, 0.1, 1000);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x889977, 1.5);
-scene.add(hemi);
-const sunLight = new THREE.DirectionalLight(0xffffff, 1.1);
-sunLight.position.set(4, 8, 6);
-scene.add(sunLight);
+lightRig(scene, { keyPos: [4, 7, 5], keyI: 2.6, rimI: 1.0, hemiI: 0.65, shadowBox: 7 });
 
 const gltfLoader = new GLTFLoader();
 const models = {};
@@ -32,17 +31,17 @@ let dynamic = new THREE.Group();
 scene.add(dynamic);
 let currentBeat = -1;
 
-const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true, ...opts });
+const M = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...opts });
 const box = (w, h, d, color, x, y, z) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(color));
   m.position.set(x, y, z); return m;
 };
 const ball = (r, color, x, y, z) => {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), M(color));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), M(color));
   m.position.set(x, y, z); return m;
 };
 const cyl = (r, h, color, x, y, z) => {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), M(color));
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), M(color));
   m.position.set(x, y, z); return m;
 };
 
@@ -138,6 +137,7 @@ function buildBeat(index) {
     if (models.mouse) { m.position.set(0, 0, 1); m.rotation.y = Math.PI - 0.2; }
     dynamic.add(m); dynamic.userData = { type: 'animal' };
   }
+  dynamic.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   currentBeat = index;
 }
 
@@ -219,7 +219,7 @@ window.K3D = {
     if (u.type === 'garden') dynamic.children.forEach((c, i) => { if (c.isMesh) c.rotation.z = Math.sin(time * 2 + i) * 0.08; });
     camera.position.set(Math.sin(time * 0.18) * 0.7, 1.6 + Math.sin(time * 0.12) * 0.2, 6.8 + Math.cos(time * 0.15) * 0.3);
     camera.lookAt(0, 1.25, 0);
-    renderer.render(scene, camera);
+    E.render(scene, camera, { aperture: 0, bloom: 0, vignette: 0.06, grain: 0, sat: 1.15, exposure: 1.0, t: time });
     drawCaptions(time, beat);
     return display.toDataURL('image/jpeg', 0.8);
   }
