@@ -24,6 +24,9 @@ It is separate from the Shorts workflows and does not modify them.
   `kids-long/models/*.sculta` (Z-up coordinates) and the exported GLBs in `kids-long/web3d/models/`.
   Regenerate with `npx sculta-3d eval --strict --out kids-long/web3d/models/mouse.glb --render preview.png kids-long/models/mouse.sculta`.
   Sculta only models static geometry; animation/camera/muxing stay in three.js + ffmpeg.
+  The 2.5D renderer now uses the Shorts skill's own `core/engine.js` (copied to `kids-long/web3d/engine.js`):
+  Neutral tone mapping, soft 1024 shadows, and RoomEnvironment light, with bloom/DOF disabled and
+  environment intensity lowered to 0.35 so colours stay saturated. Shorts workflows are untouched.
 
 Colab is **not** the production path (no unattended scheduling, idle disconnects). For a quality
 comparison only, `kids-long/colab/blender_kids_prototype.ipynb` renders the same bus/mouse scene with

@@ -58,7 +58,7 @@ async function openPage(port) {
     catch { await sleep(100); }
   }
   if (!dbg) throw new Error('Chrome did not start');
-  const url = `http://127.0.0.1:${port}/index.html?capture=1`;
+  const url = `http://127.0.0.1:${port}/index.html?capture=1&shadow=1024&res=1&aa=0`;
   const r = await fetch(`http://127.0.0.1:${dbg}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' });
   const target = await r.json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
