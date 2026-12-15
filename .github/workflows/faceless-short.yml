@@ -234,6 +234,7 @@ jobs:
           - Nothing important may be cut off at any edge. Figures and props half outside the frame are the most common failure.
 
           Script quality bar. This is what separates a good short from a bad one, so hold to it:
+          - Hook first: line 1 must be a question or surprising true claim under 12 words that opens a loop (no greeting, no channel name). The title must be a curiosity gap resolving only by watching, never a false claim.
           - About 90-110 spoken words for a 30-45 s short, split into 10-12 lines.
           - Each line is one cut: a full, flowing sentence broken at natural pauses, 5-12 words, under 70 characters.
           - Every line carries a caps string: 1-3 word chunks split with | and exactly one *highlighted* word per chunk.
@@ -511,7 +512,7 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           FACT_STYLE: ${{ github.event_name == 'schedule' && 'inside-out' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.story_style }}
-          VISIBILITY: ${{ github.event_name == 'schedule' && 'private' || inputs.youtube_visibility }}
+          VISIBILITY: ${{ github.event_name == 'schedule' && 'public' || inputs.youtube_visibility }}
         run: |
           set -uo pipefail
           if [ "$VISIBILITY" != "private" ] && [ "$VISIBILITY" != "unlisted" ] && [ "$VISIBILITY" != "public" ]; then
@@ -601,7 +602,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: shorts-factory.yml
           VIDEO_CAP: '24'
-          NEXT_INPUTS: '{"topic":"auto","style":"auto","model":"opencode-go/muse-ember-1.1-free","voice":"piper:en_US-ryan-high","upload_to_youtube":"true","youtube_visibility":"unlisted","fps":"30"}'
+          NEXT_INPUTS: '{"topic":"auto","style":"auto","model":"opencode-go/muse-ember-1.1-free","voice":"piper:en_US-ryan-high","upload_to_youtube":"true","youtube_visibility":"public","fps":"30"}'
         run: |
           python3 - <<'PY'
           import json, os, urllib.request

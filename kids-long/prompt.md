@@ -12,6 +12,7 @@ Rules:
 - The story must have a beginning, four to six repeated learning beats, and a cheerful ending.
 - Prefer everyday learning: colors, shapes, animals, counting, sharing, routines, kindness.
 - Do not include copyrighted characters or modern song lyrics. Public-domain rhymes are fine.
+- Hook: beat 1 is a cheerful hello plus one playful question children can shout answers to.
 
 Return strict JSON, no markdown fence, with this shape:
 {

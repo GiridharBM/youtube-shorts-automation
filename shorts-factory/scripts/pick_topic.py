@@ -20,6 +20,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
@@ -42,6 +45,16 @@ LANGUAGE: {language}
 Pick ONE topic in this niche and write the full script for a single vertical
 short-form video.
 
+SERIES (recurring formats — choose the one that fits best and make a new episode of it):
+{series}
+
+DEMAND SIGNALS (real searches happening now; prefer topics these point to, but only
+with claims you are certain are true — never treat a trend headline as a fact):
+Trending in India (Google Trends RSS):
+{trends_block}
+YouTube search suggestions:
+{suggestions_block}
+
 Hard rules:
 - Do NOT reuse or rephrase any of these already-published topics:
 {used}
@@ -54,6 +67,8 @@ Hard rules:
   read aloud, no emoji anywhere in the narration.
 - The last beat ends on a thought that makes a rewatch feel worth it. Do not
   say "like and subscribe".
+- Title: curiosity gap — a question or a surprising, TRUE claim a viewer must click
+  to resolve. No generic titles ("Interesting facts about X"), no false claims.
 - "overlay" is 2-5 words of BIG on-screen text for that beat. It is not the
   narration. It must be punchy and readable at a glance.
 - "visual" is a short noun phrase naming the concrete object/scene for that
@@ -73,6 +88,45 @@ Schema:
   ]
 }}
 """
+
+
+def _fetch(url: str, timeout: int = 8) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+def fetch_trends(limit: int = 12) -> list[str]:
+    """Google Trends India RSS titles. Fail-soft: returns [] on any error."""
+    try:
+        root = ET.fromstring(_fetch("https://trends.google.com/trending/rss?geo=IN"))
+        titles = []
+        for item in root.iter("item"):
+            t = item.findtext("title")
+            if t and t.strip():
+                titles.append(t.strip())
+            if len(titles) >= limit:
+                break
+        log(f"trends: loaded {len(titles)} topics")
+        return titles
+    except Exception as exc:  # noqa: BLE001
+        log(f"trends fetch failed (continuing without signals): {exc}")
+        return []
+
+
+def fetch_suggestions(seeds: list[str]) -> list[str]:
+    """YouTube autocomplete suggestions for a few seed queries. Fail-soft."""
+    out: list[str] = []
+    for seed in seeds[:3]:
+        try:
+            q = urllib.parse.quote(seed)
+            raw = _fetch(f"https://suggestqueries.google.com/complete/search?client=firefox&q={q}", timeout=5)
+            for s in json.loads(raw)[1][:6]:
+                if s not in out:
+                    out.append(s)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def opencode_binary() -> str:
@@ -190,11 +244,19 @@ def main() -> None:
 
     forced = (os.environ.get("FORCE_TOPIC") or "").strip()
     used_block = "\n".join(f"  - {t}" for t in recent) or "  - (nothing yet)"
+    series_block = "\n".join(f"  - {s}" for s in cfg["channel"].get("series", [])) or "  - (general)"
+    trends = [] if forced else fetch_trends()
+    trends_block = "\n".join(f"  - {t}" for t in trends) or "  - (unavailable)"
+    suggestions = fetch_suggestions(trends[:3]) if trends else []
+    suggestions_block = "\n".join(f"  - {s}" for s in suggestions) or "  - (unavailable)"
     prompt = PROMPT.format(
         niche=forced or cfg["channel"]["niche"],
         audience=cfg["channel"]["audience"],
         tone=cfg["channel"]["tone"],
         language=cfg["channel"]["language"],
+        series=series_block,
+        trends_block=trends_block,
+        suggestions_block=suggestions_block,
         used=used_block,
         beats=cfg["script"]["beats"],
         target_words=cfg["script"]["target_words"],

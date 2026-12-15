@@ -119,7 +119,7 @@ jobs:
       VIDEO_STYLE: ${{ github.event_name == 'schedule' && 'auto' || (inputs.style || 'auto') }}
       OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/muse-ember-1.1-free' || (inputs.model || '') }}
       VOICE_SELECT: ${{ github.event_name == 'schedule' && 'piper:en_US-ryan-high' || (inputs.voice || 'piper:en_US-ryan-high') }}
-      YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'unlisted' || (inputs.youtube_visibility || 'private') }}
+      YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_visibility || 'private') }}
       FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
       VIDEO_FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
       # Upload on schedule and when manually asked for.
@@ -275,7 +275,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: faceless-short.yml
           VIDEO_CAP: '24'
-          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/muse-ember-1.1-free","upload_to_youtube":"true","youtube_visibility":"private","upload_from_artifact_id":""}'
+          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/muse-ember-1.1-free","upload_to_youtube":"true","youtube_visibility":"public","upload_from_artifact_id":""}'
         run: |
           python3 - <<'PY'
           import json, os, urllib.request

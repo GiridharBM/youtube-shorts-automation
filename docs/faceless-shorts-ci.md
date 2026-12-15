@@ -16,7 +16,7 @@ There are two workflows, and they produce very different videos.
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
 | Model | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually | free `opencode-go/muse-ember-1.1-free` on schedule; any model manually |
-| Upload | unlisted on schedule, private on manual runs | private on schedule and manual runs |
+| Upload | public on schedule, private on manual runs | public on schedule, private on manual runs |
 
 The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Both remaining workflows use the
 repository's `YT_REFRESH_TOKEN`, which must be minted with `youtube.force-ssl`. That single scope covers
@@ -195,10 +195,20 @@ Scheduled events have no dispatch inputs, so both workflows use fixed settings; 
 dialog is unchanged and still lets you pick any input.
 
 - `shorts-factory.yml`: 8 runs/day at `00:00, 03:00, ... 21:00 UTC`. Uses `topic: auto`, `style: auto`,
-  `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and unlisted upload.
+  `model: opencode-go/muse-ember-1.1-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
+  Topic selection is demand-fed: the script prompt receives Google Trends India RSS titles and YouTube
+  autocomplete suggestions (fail-soft if either fetch fails), a recurring-series list from
+  `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, and a
+  curiosity-gap title rule.
 - `faceless-short.yml`: 8 runs/day at `01:30, 04:30, ... 22:30 UTC`. Uses `topic: auto`,
-  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/muse-ember-1.1-free`, and private
-  upload. Each run makes two shorts, so this yields up to 16 shorts/day.
+  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/muse-ember-1.1-free`, and
+  **public** upload. Each run makes two shorts, so this yields up to 16 shorts/day. Manual runs keep
+  whatever visibility/model you pick in the dialog.
+
+Weekly views review (manual — Studio data is not accessible from CI): export impressions, CTR,
+average view duration, and returning-vs-new viewers per video, note the top 3 and bottom 3 topics,
+and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
+or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
 Together the two workflows produce up to **24 videos/day**.
 
