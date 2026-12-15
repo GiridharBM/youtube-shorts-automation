@@ -1,10 +1,11 @@
 name: Generate faceless Shorts
 
 on:
-  # 8 runs/day at 01:30, 04:30, ... 22:30 UTC. A successful run takes ~60-95 min
-  # and the concurrency group keeps them serial, so this gap avoids a growing queue.
+  # Safe state: 4 runs/day at 03:30, 09:30, 15:30, 21:30 UTC (12 videos/day combined
+  # with shorts-factory). A successful run takes ~60-95 min and the concurrency
+  # group keeps them serial, so this gap avoids a growing queue.
   schedule:
-    - cron: "30 1,4,7,10,13,16,19,22 * * *"
+    - cron: "30 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -596,12 +597,12 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Chain the next short (daily cap 24 videos)
+      - name: Chain the next short (daily cap 12 videos)
         if: success()
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: shorts-factory.yml
-          VIDEO_CAP: '24'
+          VIDEO_CAP: '12'
           NEXT_INPUTS: '{"topic":"auto","style":"auto","model":"opencode-go/muse-ember-1.1-free","voice":"piper:en_US-ryan-high","upload_to_youtube":"true","youtube_visibility":"public","fps":"30"}'
         run: |
           python3 - <<'PY'
