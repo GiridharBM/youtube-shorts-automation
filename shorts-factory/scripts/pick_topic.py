@@ -29,10 +29,9 @@ from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
                     token_set, write_json)
 
 FREE_FALLBACKS = [
-    "opencode-go/muse-ember-1.1-free",
-    "opencode-go/iceman-contributor-free",
     "opencode-go/subq-savant-1.4-free",
-    "opencode-go/beam-free",
+    "opencode-go/beam-contributor",
+    "opencode-go/iceman-contributor-free",
 ]
 
 PROMPT = """You are the writer for a faceless YouTube Shorts channel.

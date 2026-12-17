@@ -25,10 +25,9 @@ on:
       model:
         description: Free OpenCode model used to write the storyboard
         required: true
-        default: opencode-go/muse-ember-1.1-free
+        default: opencode-go/subq-savant-1.4-free
         type: choice
         options:
-          - opencode-go/muse-ember-1.1-free
           - opencode-go/subq-savant-1.4-free
           - opencode-go/beam-contributor
           - opencode-go/iceman-contributor-free
@@ -86,7 +85,7 @@ jobs:
       TOPIC: ${{ inputs.topic || 'auto' }}
       LENGTH: ${{ inputs.length || '12' }}
       STYLE: ${{ inputs.style || 'inside-out' }}
-      MODEL: ${{ inputs.model || 'opencode-go/muse-ember-1.1-free' }}
+      MODEL: ${{ inputs.model || 'opencode-go/subq-savant-1.4-free' }}
       VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
       YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
       RENDER_3D: ${{ inputs.render_3d }}
