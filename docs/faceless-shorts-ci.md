@@ -29,8 +29,12 @@ uploads, processing checks, and the custom thumbnail step.
 3. Verifies the selected `opencode-go/<model>` is present in the authenticated Go catalog.
 4. Runs OpenCode non-interactively twice: once for the **fact short**, once for the **story short**.
    Each run builds its own project with the skill, does the visual QA pass, and renders its own MP4
-   and thumbnail. With `topic: auto`, the fact run chooses its own subject and the story run follows
-   the title it wrote; with any other value, both runs use that topic.
+   and thumbnail. With `topic: auto`, the fact run picks from live YouTube autocomplete suggestions for
+   fixed niche seeds (`why does`, `how does`, `science facts in english`, `body mysteries`,
+   `everyday physics`), filtered against politics/celebrity/sport/breaking-news terms and the last 40
+   published topic titles in `faceless-short/state/used_topics.json`; the story run follows the fact
+   title. Signals are query phrases, not evidence — the script still requires well-established, checkable
+   facts only. With any other `topic` value, both runs use that topic and demand/ledger prompts are skipped.
 5. Collects both MP4s, both thumbnails, both scripts, and both QA contact sheets.
 6. By default, uploads both shorts, waits for processing, and sets both custom thumbnails. Set
    `upload_to_youtube` to `false` to skip this. One upload failing does not cancel the other.

@@ -105,7 +105,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write         # needed to record the published topic in the dedupe ledger
   actions: write          # needed to dispatch the next short in the chain
 
 concurrency:
@@ -116,6 +116,10 @@ jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+
+    env:
+      TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
+      DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.upload_to_youtube) && 'false' || 'true' }}
 
     steps:
       - name: Check out source
@@ -186,6 +190,47 @@ jobs:
           chmod +x .opencode/skills/faceless-shorts/scripts/*.sh .opencode/skills/faceless-shorts/scripts/py
           bash .opencode/skills/faceless-shorts/scripts/setup.sh
 
+      - name: Build demand signals and used-topic list
+        if: ${{ inputs.upload_from_artifact_id == '' }}
+        env:
+          DEMAND_FILE: ${{ runner.temp }}/demand-signals.txt
+          USED_FILE: ${{ runner.temp }}/used-topics.txt
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.parse, urllib.request
+          seeds = ["why does", "how does", "science facts in english", "body mysteries", "everyday physics"]
+          blocked = ["election", "vote", "voting", "result", "match", "score", "today", "live",
+                     "news", "death", "died", "arrest", "minister", "president", "marvel",
+                     "thor", "loki", "movie", "film", "trailer", "bigg boss", "cricket", "ipl"]
+          seen = []
+          for seed in seeds:
+              try:
+                  url = "https://suggestqueries.google.com/complete/search?client=firefox&q=" + urllib.parse.quote(seed)
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=6) as resp:
+                      items = json.loads(resp.read().decode("utf-8", "replace"))[1]
+                  for s in items:
+                      t = str(s).strip()
+                      low = t.lower()
+                      if len(t) < 8 or len(t) > 80 or low in seeds or any(w in low for w in blocked):
+                          continue
+                      if t not in seen:
+                          seen.append(t)
+              except Exception as exc:
+                  print(f"suggest failed for {seed!r}: {exc}")
+          signals = seen[:12]
+          pathlib.Path(os.environ["DEMAND_FILE"]).write_text(
+              "\n".join(f"- {s}" for s in signals), encoding="utf-8")
+          print(f"demand signals: {len(signals)}")
+
+          ledger = pathlib.Path("faceless-short/state/used_topics.json")
+          data = json.loads(ledger.read_text(encoding="utf-8")) if ledger.exists() else {"topics": []}
+          used = [t.get("title") for t in data.get("topics", []) if isinstance(t, dict) and t.get("title")][-40:]
+          pathlib.Path(os.environ["USED_FILE"]).write_text(
+              "\n".join(f"- {t}" for t in used), encoding="utf-8")
+          print(f"used topics: {len(used)}")
+          PY
+
       - name: Generate the fact short and the story short
         if: ${{ inputs.upload_from_artifact_id == '' }}
         timeout-minutes: 210
@@ -197,6 +242,8 @@ jobs:
           TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
+          DEMAND_FILE: ${{ runner.temp }}/demand-signals.txt
+          USED_FILE: ${{ runner.temp }}/used-topics.txt
         run: |
           set -uo pipefail
           mkdir -p "$GENERATED_ROOT"
@@ -223,6 +270,10 @@ jobs:
           const name = `${SHORT_NAME}-${kind}`;
           const dir = `${root}/${name}`;
           const auto = !topicArg || topicArg.trim().toLowerCase() === 'auto';
+          const demandFile = process.env.DEMAND_FILE || '';
+          const usedFile = process.env.USED_FILE || '';
+          const demand = demandFile && fs.existsSync(demandFile) ? fs.readFileSync(demandFile, 'utf8').trim() : '';
+          const used = usedFile && fs.existsSync(usedFile) ? fs.readFileSync(usedFile, 'utf8').trim() : '';
 
           const rules = `Rules:
           - Do not ask questions or wait for approval. The skill's "Build it?" step is pre-approved.
@@ -280,7 +331,7 @@ jobs:
 
           const brief = kind === 'fact'
             ? (auto
-              ? `A factual explainer short. Choose one specific, surprising, well-documented topic yourself, then make one clear idea land for a viewer who has never heard of it. Use only well-established facts. Do not default to black holes, space, or AI. State the chosen topic in your first report line.`
+              ? `A factual explainer short. ${demand ? `Choose ONE topic from these real search signals (they are query phrases, not evidence — convert the idea into a well-established, checkable fact; ignore any off-niche, celebrity, politics, entertainment, or breaking-news phrase):\n${demand}\n` : 'Choose one specific, surprising, well-documented topic yourself.'} Then make one clear idea land for a viewer who has never heard of it. Use only well-established facts. Do not default to black holes, space, or AI. ${used ? `Do NOT reuse or rephrase any of these already-published topics:\n${used}\n` : ''}State the chosen topic in your first report line.`
               : `A factual explainer short about the topic below. Make one clear idea land for a viewer who has never heard of it. Use only well-established facts.\n\nTopic: ${topicArg}`)
             : (auto
               ? `A short original story. Choose one small, concrete idea yourself. Do not default to black holes, space, or AI. Give it a protagonist, a concrete goal, a complication, a decisive action, and an earned payoff. Original fiction only: no real private people, no existing franchise characters, no copied scripts or shots. If the story states a real-world fact, source it; if it is pure fiction, keep the sources list empty or note that it makes no factual claims. State the chosen idea in your first report line.`
@@ -602,6 +653,36 @@ jobs:
               fi
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record published topic
+        if: success() && env.TOPIC == 'auto'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          GENERATED_ROOT: ${{ github.workspace }}/.generated
+        run: |
+          set -euo pipefail
+          title="$(node -e 'try { const s=require(process.argv[1]); if (typeof s.title === "string" && s.title.trim()) console.log(s.title.trim()) } catch {}' "$GENERATED_ROOT/$SHORT_NAME-fact/script.json" 2>/dev/null || true)"
+          if [ -z "$title" ]; then echo "::warning::no fact title to record"; exit 0; fi
+          TITLE="$title" python3 - <<'PY'
+          import datetime as dt, json, os, pathlib
+          p = pathlib.Path("faceless-short/state/used_topics.json")
+          data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"topics": []}
+          data.setdefault("topics", []).append({
+              "title": os.environ["TITLE"],
+              "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+          })
+          data["topics"] = data["topics"][-40:]
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          print("recorded:", os.environ["TITLE"])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add faceless-short/state/used_topics.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: record faceless topic"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Chain the next short (daily cap 12 videos)
         if: success()
