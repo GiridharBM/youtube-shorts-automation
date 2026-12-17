@@ -10,7 +10,7 @@ const dir = path.resolve(args.dir || '.');
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const topic = (args.topic || 'auto').trim();
 const length = String(args.length || '12');
-const model = (args.model || 'opencode-go/muse-ember-1.1-free').trim();
+const model = (args.model || 'opencode-go/subq-savant-1.4-free').trim();
 const style = (args.style || 'inside-out').trim();
 
 const STYLE_NOTES = {
@@ -33,7 +33,7 @@ const basePrompt = fs.readFileSync(path.join(repoRoot, 'kids-long', 'prompt.md')
 const styleNote = STYLE_NOTES[style] || STYLE_NOTES['inside-out'];
 const prompt = `${basePrompt}\n\nTASK:\nTopic: ${topic === 'auto' ? 'choose a fresh, original kids learning topic' : topic}\nLength: ${length} minutes\nStyle: ${style} — ${styleNote}\nBeat count: ${beatsTarget} (allow at most 2 either way)\nTotal narration words: about ${wordsTarget}\n`;
 
-const models = [model, 'opencode-go/muse-ember-1.1-free', 'opencode-go/beam-contributor', 'opencode-go/iceman-contributor-free'];
+const models = [model, 'opencode-go/subq-savant-1.4-free', 'opencode-go/beam-contributor', 'opencode-go/iceman-contributor-free'];
 const unique = [...new Set(models)];
 
 function extractJson(raw) {
@@ -78,10 +78,17 @@ for (const [i, currentModel] of unique.entries()) {
     execFileSync('sleep', [String(Math.min(i, 8))], { stdio: 'inherit' });
   }
   console.log(`Writing kids script with ${currentModel}`);
-  const raw = execFileSync('opencode', [
-    'run', '--standalone', '--model', currentModel,
-    '--agent', 'build', '--auto', '--archived', prompt
-  ], { cwd: dir, encoding: 'utf8', timeout: 30 * 60 * 1000, stdio: ['ignore', 'pipe', 'pipe'] });
+  let raw = '';
+  try {
+    raw = execFileSync('opencode', [
+      'run', '--standalone', '--model', currentModel,
+      '--agent', 'build', '--auto', '--archived', prompt
+    ], { cwd: dir, encoding: 'utf8', timeout: 30 * 60 * 1000, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (err) {
+    console.error(`Model ${currentModel} failed: ${String(err.stderr || err.message || err).slice(-300)}`);
+    script = null;
+    continue;
+  }
   script = extractJson(raw);
   const problems = script ? validate(script) : ['no JSON object found'];
   if (script && problems.length === 0) break;
