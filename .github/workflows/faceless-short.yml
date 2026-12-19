@@ -291,6 +291,7 @@ jobs:
 
           Script quality bar. This is what separates a good short from a bad one, so hold to it:
           - Hook first: line 1 must be a question or surprising true claim under 12 words that opens a loop (no greeting, no channel name). The title must be a curiosity gap resolving only by watching, never a false claim.
+          - Packaging: title at most 60 characters, include a concrete number, name or date whenever it is true, and the thumbnail text must not repeat the title's words (it says what the title does not, 3 words max).
           - About 90-110 spoken words for a 30-45 s short, split into 10-12 lines.
           - Each line is one cut: a full, flowing sentence broken at natural pauses, 5-12 words, under 70 characters.
           - Every line carries a caps string: 1-3 word chunks split with | and exactly one *highlighted* word per chunk.

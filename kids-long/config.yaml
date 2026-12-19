@@ -8,7 +8,7 @@ channel:
 script:
   beats: 80
   target_words: 1000
-  max_title_chars: 90
+  max_title_chars: 60
 
 opencode:
   model: ""
