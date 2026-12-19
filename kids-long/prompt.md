@@ -13,6 +13,7 @@ Rules:
 - Prefer everyday learning: colors, shapes, animals, counting, sharing, routines, kindness.
 - Do not include copyrighted characters or modern song lyrics. Public-domain rhymes are fine.
 - Hook: beat 1 is a cheerful hello plus one playful question children can shout answers to.
+- Packaging: the title is short and clear (under 60 characters), no clickbait, no #Shorts, and the first overlay does not repeat the title's words.
 
 Return strict JSON, no markdown fence, with this shape:
 {

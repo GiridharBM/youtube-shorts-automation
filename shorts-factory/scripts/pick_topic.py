@@ -68,6 +68,10 @@ Hard rules:
   say "like and subscribe".
 - Title: curiosity gap — a question or a surprising, TRUE claim a viewer must click
   to resolve. No generic titles ("Interesting facts about X"), no false claims.
+- Packaging: the title is at most 60 characters and includes a concrete number,
+  name or date whenever the script supports one. The first beat's overlay is the
+  thumbnail text: at most 3 words, and it must NOT repeat the title's words — it
+  says what the title does not.
 - "overlay" is 2-5 words of BIG on-screen text for that beat. It is not the
   narration. It must be punchy and readable at a glance.
 - "visual" is a short noun phrase naming the concrete object/scene for that
@@ -220,8 +224,16 @@ def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
         problems.append(f"narration is {words} words, target {cfg['script']['target_words']}")
 
     title = str(data["title"])
-    if len(title) > int(cfg["script"]["max_title_chars"]) + 10:
-        problems.append(f"title too long ({len(title)} chars)")
+    if len(title) > int(cfg["script"]["max_title_chars"]):
+        problems.append(f"title too long ({len(title)} chars, max {cfg['script']['max_title_chars']})")
+
+    # Packaging pair: the thumbnail text (first overlay) must say something new.
+    first_overlay = str(beats[0].get("overlay", "")) if beats and isinstance(beats[0], dict) else ""
+    if first_overlay and len(first_overlay.split()) > 3:
+        problems.append("first overlay has more than 3 words (thumbnail text)")
+    t_words, o_words = token_set(title), token_set(first_overlay)
+    if t_words and o_words and len(t_words & o_words) / len(o_words) > 0.5:
+        problems.append(f"thumbnail overlay repeats the title: {first_overlay!r}")
 
     # Reject anything that overlaps too much with what we already published.
     new = token_set(data["topic"])

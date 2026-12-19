@@ -203,8 +203,10 @@ dialog is unchanged and still lets you pick any input.
   `model: opencode-go/subq-savant-1.4-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
   Topic selection is demand-fed: the script prompt receives Google Trends India RSS titles and YouTube
   autocomplete suggestions (fail-soft if either fetch fails), a recurring-series list from
-  `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, and a
-  curiosity-gap title rule.
+  `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, a
+  curiosity-gap title rule, and packaging rules (title ≤60 chars, a concrete number/name/date when true,
+  thumbnail text ≤3 words and never repeating the title). Titles over 60 chars and repeated thumbnail
+  text are rejected and regenerated.
 - `faceless-short.yml`: 4 runs/day at `03:30, 09:30, 15:30, 21:30 UTC`. Uses `topic: auto`,
   `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/subq-savant-1.4-free`, and
   **public** upload. Each run makes two shorts, so this yields up to 8 shorts/day. Manual runs keep

@@ -19,7 +19,7 @@ channel:
 script:
   beats: 6              # number of visual slides / narration chunks
   target_words: 130     # ~45-55s of speech. Shorts cap is 180s.
-  max_title_chars: 90
+  max_title_chars: 60
 
 opencode:
   # Run `opencode models` locally to see what your account exposes and paste
