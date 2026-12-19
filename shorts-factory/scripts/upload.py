@@ -105,9 +105,13 @@ def upload(yt, video: pathlib.Path, payload: dict) -> str:
                 log(f"  transient {exc.resp.status}, retrying in {nap:.1f}s")
                 time.sleep(nap)
                 continue
-            if exc.resp.status == 403 and "quota" in str(exc).lower():
-                die("YouTube API quota exhausted for today (an upload costs "
-                    "1600 of 10,000 units). Reduce the schedule or request more.")
+            detail = str(exc).lower()
+            if exc.resp.status == 403 and "uploadlimitexceeded" in detail:
+                die("The channel reached its YouTube daily upload limit. "
+                    "Uploads resume automatically after the rolling 24-hour window.")
+            if exc.resp.status == 403 and "quota" in detail:
+                die("YouTube API quota exhausted for today (videos.insert has its "
+                    "own daily bucket). Reduce the schedule or request more quota.")
             die(f"upload failed: {exc}")
         except (ConnectionError, OSError) as exc:
             errors += 1

@@ -667,10 +667,20 @@ jobs:
           if [ -z "$title" ]; then echo "::warning::no fact title to record"; exit 0; fi
           TITLE="$title" python3 - <<'PY'
           import datetime as dt, json, os, pathlib
+          uploads = {}
+          for kind in ("fact", "story"):
+              rp = pathlib.Path(f"artifacts/{kind}-upload.json")
+              if rp.exists():
+                  try:
+                      uploads[kind] = json.loads(rp.read_text(encoding="utf-8")).get("url", "")
+                  except Exception:
+                      pass
           p = pathlib.Path("faceless-short/state/used_topics.json")
           data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"topics": []}
           data.setdefault("topics", []).append({
               "title": os.environ["TITLE"],
+              "fact_url": uploads.get("fact", ""),
+              "story_url": uploads.get("story", ""),
               "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
           })
           data["topics"] = data["topics"][-40:]
