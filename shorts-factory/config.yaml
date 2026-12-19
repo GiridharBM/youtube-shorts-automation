@@ -10,11 +10,10 @@ channel:
   audience: "curious 18-34 year olds scrolling on a phone"
   tone: "fast, concrete, a little bit awed; no fluff, no 'welcome back'"
   language: "en"
-  # Recurring series the model picks from each run (channel identity over random topics).
+  # One recurring series keeps the channel recognizable. Autocomplete shows the
+  # strongest demand for body-mystery questions ("why does eye twitch", etc.).
   series:
     - "Body Mysteries: why your body does strange everyday things"
-    - "Everyday Physics: the hidden science in ordinary moments"
-    - "Weird World Records and extremes, explained simply"
 
 script:
   beats: 6              # number of visual slides / narration chunks
