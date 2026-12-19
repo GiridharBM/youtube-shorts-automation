@@ -189,9 +189,8 @@ jobs:
 
       - name: Install opencode
         run: |
-          curl -fsSL https://opencode.ai/install | bash
-          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          npm install --global @opencode/cli@2.3.0
+          opencode --version
 
       - name: Verify opencode
         run: opencode --version
