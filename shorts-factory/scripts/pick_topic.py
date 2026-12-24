@@ -29,9 +29,9 @@ from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
                     token_set, write_json)
 
 FREE_FALLBACKS = [
-    "opencode-go/subq-savant-1.4-free",
-    "opencode-go/beam-contributor",
-    "opencode-go/iceman-contributor-free",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/hy4-flash-free",
+    "opencode/mimo-v2.6-flash-free",
 ]
 
 PROMPT = """You are the writer for a faceless YouTube Shorts channel.
@@ -279,7 +279,7 @@ def main() -> None:
     attempts = int(cfg["opencode"].get("attempts", 3))
     chosen = (cfg["opencode"].get("model") or "").strip()
     models = [chosen]
-    if "-free" in chosen or "contributor" in chosen:
+    if "-free" in chosen:
         models += [m for m in FREE_FALLBACKS if m != chosen]
         attempts = max(attempts, len(models))
     last: list[str] = []

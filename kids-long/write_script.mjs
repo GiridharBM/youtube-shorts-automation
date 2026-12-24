@@ -10,7 +10,7 @@ const dir = path.resolve(args.dir || '.');
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const topic = (args.topic || 'auto').trim();
 const length = String(args.length || '12');
-const model = (args.model || 'opencode-go/subq-savant-1.4-free').trim();
+const model = (args.model || 'opencode/deepseek-v4.1-flash-free').trim();
 const style = (args.style || 'inside-out').trim();
 
 const STYLE_NOTES = {
@@ -33,7 +33,7 @@ const basePrompt = fs.readFileSync(path.join(repoRoot, 'kids-long', 'prompt.md')
 const styleNote = STYLE_NOTES[style] || STYLE_NOTES['inside-out'];
 const prompt = `${basePrompt}\n\nTASK:\nTopic: ${topic === 'auto' ? 'choose a fresh, original kids learning topic' : topic}\nLength: ${length} minutes\nStyle: ${style} — ${styleNote}\nBeat count: ${beatsTarget} (allow at most 2 either way)\nTotal narration words: about ${wordsTarget}\n`;
 
-const models = [model, 'opencode-go/subq-savant-1.4-free', 'opencode-go/beam-contributor', 'opencode-go/iceman-contributor-free'];
+const models = [model, 'opencode/deepseek-v4.1-flash-free', 'opencode/hy4-flash-free', 'opencode/mimo-v2.6-flash-free'];
 const unique = [...new Set(models)];
 
 function extractJson(raw) {

@@ -15,7 +15,7 @@ There are two workflows, and they produce very different videos.
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
-| Model | free `opencode-go/subq-savant-1.4-free` on schedule; any model manually | free `opencode-go/subq-savant-1.4-free` on schedule; any model manually |
+| Model | free `opencode/deepseek-v4.1-flash-free` on schedule; any model manually | free `opencode/deepseek-v4.1-flash-free` on schedule; any model manually |
 | Upload | public on schedule, private on manual runs | public on schedule, private on manual runs |
 
 The legacy `pipeline.yml` (Piper + rsvg) workflow has been removed. Both remaining workflows use the
@@ -99,20 +99,20 @@ Model references use `opencode-go/<id>` or `opencode/<id>`. Both workflow dropdo
 OpenCode Go models and all $0 OpenCode free models from the current catalog. Prices are per 1M tokens
 (input/output); the $0 entries are free offers, not plan allowances.
 
-- Go free: `opencode-go/subq-savant-1.4-free` (beta),
-  `opencode-go/beam-contributor`, `opencode-go/iceman-contributor-free`
-- OpenCode free: `opencode/muse-ember-1.1-free`, `opencode/subq-savant-1.4-free`,
-  `opencode/flint-v1.1-free`, `opencode/tidepool-alpha-free`, `opencode/hy4-flash-free`,
-  `opencode/iceman-free`, `opencode/deepseek-v4.1-flash-free`, `opencode/nemotron-3.5-super-vl-free`,
-  `opencode/mimo-v2.6-flash-free`, `opencode/nemotron-3.5-lightning-free`, `opencode/big-pickle`
-- Paid Go models include `opencode-go/glm-5.3-flash` (manual default), `glm-5.3`, `glm-5.4`,
+- Go free: `opencode-go/iceman-contributor-free` (blocked by the org privacy setting that disallows
+  endpoints training on request data, so not used in this channel)
+- OpenCode free: `opencode/deepseek-v4.1-flash-free`, `opencode/hy4-flash-free`,
+  `opencode/mimo-v2.6-flash-free`, `opencode/muse-ember-1.1-free`, `opencode/flint-v1.1-free`,
+  `opencode/iceman-free`, `opencode/nemotron-3.5-super-vl-free`,
+  `opencode/nemotron-3.5-lightning-free`, `opencode/big-pickle`
+- Paid Go models include `opencode-go/glm-5.3-flash`, `glm-5.3`, `glm-5.4`,
   `mimo-v2.6-flash`, `mimo-v2.6-pro`, `minimax-m3`, `minimax-m3.1-flash`, `minimax-m4`,
   `deepseek-v4.1-flash`, `deepseek-v4.1-flash-fast`, `deepseek-v4-pro`, `qwen3.8-flash`, `qwen3.8-max`,
   `qwen3.7-plus`, `qwen4-max`, `gpt-5.6-luna`, `gpt-6-luna`, `claude-haiku-5-5`, `hy4-flash`, `hy4`,
   `longcat-2.5`, `kimi-k3`, `kimi-k3.1-pro`, `grok-4.7`, `step-5`, `gemini-4-argon`, and
   `muse-ember-1.1`. `gemini-4-argon` is by far the most expensive at $4/$20.
 
-Scheduled and chained runs use only free models: `opencode-go/subq-savant-1.4-free` for both workflows,
+Scheduled and chained runs use only free models: `opencode/deepseek-v4.1-flash-free` for both workflows,
 with rotation through other free OpenCode models when a run fails transiently. Manual runs can pick any
 listed model. Free offers are
 limited-time; if an ID leaves your catalog, the faceless-short preflight fails and lists what is
@@ -200,7 +200,7 @@ Scheduled events have no dispatch inputs, so both workflows use fixed settings; 
 dialog is unchanged and still lets you pick any input.
 
 - `shorts-factory.yml`: 4 runs/day at `00:00, 06:00, 12:00, 18:00 UTC`. Uses `topic: auto`, `style: auto`,
-  `model: opencode-go/subq-savant-1.4-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
+  `model: opencode/deepseek-v4.1-flash-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
   Topic selection is demand-fed: the script prompt receives Google Trends India RSS titles and YouTube
   autocomplete suggestions (fail-soft if either fetch fails), a recurring-series list from
   `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, a
@@ -208,7 +208,7 @@ dialog is unchanged and still lets you pick any input.
   thumbnail text ≤3 words and never repeating the title). Titles over 60 chars and repeated thumbnail
   text are rejected and regenerated.
 - `faceless-short.yml`: 4 runs/day at `03:30, 09:30, 15:30, 21:30 UTC`. Uses `topic: auto`,
-  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode-go/subq-savant-1.4-free`, and
+  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode/deepseek-v4.1-flash-free`, and
   **public** upload. Each run makes two shorts, so this yields up to 8 shorts/day. Manual runs keep
   whatever visibility/model you pick in the dialog.
 

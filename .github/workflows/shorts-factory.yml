@@ -23,12 +23,12 @@ on:
       model:
         description: OpenCode Go or free model that writes the script
         required: true
-        default: opencode-go/glm-5.3-flash
+        default: opencode/deepseek-v4.1-flash-free
         type: choice
         options:
-          - opencode-go/subq-savant-1.4-free
-          - opencode-go/beam-contributor
-          - opencode-go/iceman-contributor-free
+          - opencode/deepseek-v4.1-flash-free
+          - opencode/hy4-flash-free
+          - opencode/mimo-v2.6-flash-free
           - opencode-go/glm-5.3-flash
           - opencode-go/glm-5.3
           - opencode-go/glm-5.4
@@ -57,7 +57,6 @@ on:
           - opencode-go/step-5
           - opencode-go/muse-ember-1.1
           - opencode/muse-ember-1.1-free
-          - opencode/subq-savant-1.4-free
           - opencode/flint-v1.1-free
           - opencode/tidepool-alpha-free
           - opencode/hy4-flash-free
@@ -122,7 +121,7 @@ jobs:
       # Manual runs still use whatever was selected in the Run workflow dialog.
       FORCE_TOPIC: ${{ github.event_name == 'schedule' && 'auto' || (inputs.topic != 'auto' && inputs.topic || '') }}
       VIDEO_STYLE: ${{ github.event_name == 'schedule' && 'auto' || (inputs.style || 'auto') }}
-      OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode-go/subq-savant-1.4-free' || (inputs.model || '') }}
+      OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode/deepseek-v4.1-flash-free' || (inputs.model || '') }}
       VOICE_SELECT: ${{ github.event_name == 'schedule' && 'piper:en_US-ryan-high' || (inputs.voice || 'piper:en_US-ryan-high') }}
       YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_visibility || 'private') }}
       FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
@@ -279,7 +278,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_WORKFLOW: faceless-short.yml
           VIDEO_CAP: '12'
-          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode-go/subq-savant-1.4-free","upload_to_youtube":"true","youtube_visibility":"public","upload_from_artifact_id":""}'
+          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode/deepseek-v4.1-flash-free","upload_to_youtube":"true","youtube_visibility":"public","upload_from_artifact_id":""}'
         run: |
           python3 - <<'PY'
           import json, os, urllib.request

@@ -25,14 +25,13 @@ on:
       model:
         description: Free OpenCode model used to write the storyboard
         required: true
-        default: opencode-go/subq-savant-1.4-free
+        default: opencode/deepseek-v4.1-flash-free
         type: choice
         options:
-          - opencode-go/subq-savant-1.4-free
-          - opencode-go/beam-contributor
-          - opencode-go/iceman-contributor-free
+          - opencode/deepseek-v4.1-flash-free
+          - opencode/hy4-flash-free
+          - opencode/mimo-v2.6-flash-free
           - opencode/muse-ember-1.1-free
-          - opencode/subq-savant-1.4-free
           - opencode/flint-v1.1-free
           - opencode/tidepool-alpha-free
           - opencode/hy4-flash-free
@@ -85,7 +84,7 @@ jobs:
       TOPIC: ${{ inputs.topic || 'auto' }}
       LENGTH: ${{ inputs.length || '12' }}
       STYLE: ${{ inputs.style || 'inside-out' }}
-      MODEL: ${{ inputs.model || 'opencode-go/subq-savant-1.4-free' }}
+      MODEL: ${{ inputs.model || 'opencode/deepseek-v4.1-flash-free' }}
       VOICE_SELECT: ${{ inputs.voice || 'piper:en_US-amy-medium' }}
       YOUTUBE_PRIVACY: ${{ inputs.youtube_visibility || 'unlisted' }}
       RENDER_3D: ${{ inputs.render_3d }}
