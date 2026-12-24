@@ -13,7 +13,7 @@ It is separate from the Shorts workflows and does not modify them.
 - `style`: one of `inside-out`, `stick-story`, `tall-tale`, `paper-atlas`, `deep-dive`, `night-file`
   (default `inside-out`). The style guides the storyboard prompt and maps to a colour palette:
   `mint`, `ember`, `amber`, `ultra`, or `midnight`.
-- `model`: a free OpenCode model only (default `opencode-go/subq-savant-1.4-free`).
+- `model`: a free OpenCode model only (default `opencode/deepseek-v4.1-flash-free`).
 - `voice`: Piper English voice (default `piper:en_US-amy-medium`).
 - `upload_to_youtube`: true by default; set false for a dry run.
 - `youtube_visibility`: unlisted by default; private or public also allowed.
