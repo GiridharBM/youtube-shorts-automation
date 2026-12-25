@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does It Hurt to Swallow?",
-      "recorded_at": "2026-12-17T20:35:43+00:00"
-    },
-    {
       "title": "Why Does Your Belly Button Smell?",
       "recorded_at": "2026-12-18T01:40:16+00:00"
     },
@@ -215,6 +211,12 @@
       "fact_url": "https://www.youtube.com/watch?v=IENsqB0ITnM",
       "story_url": "https://www.youtube.com/watch?v=0qnrZ1wTjSE",
       "recorded_at": "2026-12-25T05:00:36+00:00"
+    },
+    {
+      "title": "Raffinose: Why Beans Make Your Stomach Hurt",
+      "fact_url": "https://www.youtube.com/watch?v=EwU0rpDPMYA",
+      "story_url": "https://www.youtube.com/watch?v=_uR5ZKeFngM",
+      "recorded_at": "2026-12-25T11:37:39+00:00"
     }
   ]
 }
