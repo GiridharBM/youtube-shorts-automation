@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does Your Belly Button Smell?",
-      "recorded_at": "2026-12-18T01:40:16+00:00"
-    },
-    {
       "title": "Your Eye Isn't the One Twitching",
       "recorded_at": "2026-12-18T02:26:11+00:00"
     },
@@ -217,6 +213,12 @@
       "fact_url": "https://www.youtube.com/watch?v=EwU0rpDPMYA",
       "story_url": "https://www.youtube.com/watch?v=_uR5ZKeFngM",
       "recorded_at": "2026-12-25T11:37:39+00:00"
+    },
+    {
+      "title": "Why Vinted Waits 2 Days to Pay the Seller",
+      "fact_url": "https://www.youtube.com/watch?v=xETw-aRJUlo",
+      "story_url": "https://www.youtube.com/watch?v=fpzkHciwC_E",
+      "recorded_at": "2026-12-25T21:29:18+00:00"
     }
   ]
 }
