@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does Your Lower Back Hurt?",
-      "recorded_at": "2026-12-18T10:50:36+00:00"
-    },
-    {
       "title": "Why Your Stomach Ache Isn't in Your Stomach",
       "recorded_at": "2026-12-18T15:32:06+00:00"
     },
@@ -223,6 +219,12 @@
       "fact_url": "https://www.youtube.com/watch?v=bnJhZHZRVmI",
       "story_url": "https://www.youtube.com/watch?v=KbrArRSdpok",
       "recorded_at": "2026-12-26T02:54:31+00:00"
+    },
+    {
+      "title": "Eyelid Myokymia: Why Your Eye Won't Stop Twitching",
+      "fact_url": "https://www.youtube.com/watch?v=B1beA7vqgj8",
+      "story_url": "https://www.youtube.com/watch?v=HRfO-1zCR78",
+      "recorded_at": "2026-12-26T03:38:53+00:00"
     }
   ]
 }
