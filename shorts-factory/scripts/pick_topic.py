@@ -11,6 +11,7 @@ Output: build/script.json
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import pathlib
@@ -55,8 +56,12 @@ YouTube search suggestions:
 {suggestions_block}
 
 Hard rules:
-- Do NOT reuse or rephrase any of these already-published topics:
+- Do NOT reuse or rephrase any of these already-published topics (from both Shorts
+  workflows):
 {used}
+- Vary the framing: do not make another "why does it hurt / burn / ache" symptom
+  episode. Favour surprising mechanisms, counterintuitive "what if" consequences,
+  and everyday physics the viewer can picture in the first second.
 - Narration must total about {target_words} words across exactly {beats} beats.
 - Beat 1 is the hook: it must land in under 12 words and create an open loop.
   No greetings, no "in this video", no "welcome back", no channel name.
@@ -249,8 +254,14 @@ def main() -> None:
     cfg = load_config()
     BUILD.mkdir(parents=True, exist_ok=True)
 
-    ledger = read_json(STATE, {"topics": []}) or {"topics": []}
-    used = [t["topic"] if isinstance(t, dict) else str(t) for t in ledger.get("topics", [])]
+    used = []
+    for path in (STATE, pathlib.Path(__file__).resolve().parents[2] / "faceless-short/state/used_topics.json"):
+        ledger = read_json(path, {"topics": []}) or {"topics": []}
+        for t in ledger.get("topics", []):
+            values = (t.get("topic"), t.get("title")) if isinstance(t, dict) else (str(t),)
+            for value in values:
+                if value and value not in used:
+                    used.append(value)
     recent = used[-40:]
 
     forced = (os.environ.get("FORCE_TOPIC") or "").strip()
@@ -313,6 +324,14 @@ def main() -> None:
             data["title"] = data["title"].rstrip() + " #Shorts"
         data["narration"] = " ".join(b["text"].strip() for b in data["beats"])
         write_json(BUILD / "script.json", data)
+        ledger = read_json(STATE, {"topics": []}) or {"topics": []}
+        ledger.setdefault("topics", []).append({
+            "topic": data["topic"],
+            "title": data["title"],
+            "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        })
+        ledger["topics"] = ledger["topics"][-40:]
+        write_json(STATE, ledger)
         log(f"topic: {data['topic']}")
         log(f"title: {data['title']}")
         log(f"beats: {len(data['beats'])}, words: {len(data['narration'].split())}")
