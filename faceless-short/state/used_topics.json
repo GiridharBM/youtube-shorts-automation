@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does It Burn When You Pee?",
-      "recorded_at": "2026-12-18T03:51:28+00:00"
-    },
-    {
       "title": "Why Does Your Lower Back Hurt?",
       "recorded_at": "2026-12-18T10:50:36+00:00"
     },
@@ -221,6 +217,12 @@
       "fact_url": "https://www.youtube.com/watch?v=g2HFyUR-ALY",
       "story_url": "https://www.youtube.com/watch?v=RaFl3XalEjs",
       "recorded_at": "2026-12-26T02:17:17+00:00"
+    },
+    {
+      "title": "Why December Feels Flat: Your Brain Is Short On Light",
+      "fact_url": "https://www.youtube.com/watch?v=bnJhZHZRVmI",
+      "story_url": "https://www.youtube.com/watch?v=KbrArRSdpok",
+      "recorded_at": "2026-12-26T02:54:31+00:00"
     }
   ]
 }
