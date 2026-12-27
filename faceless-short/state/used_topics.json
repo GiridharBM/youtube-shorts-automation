@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does Your Chest Hurt? More Than Your Heart",
-      "recorded_at": "2026-12-19T04:11:21+00:00"
-    },
-    {
       "title": "Why Vinted Charges Sellers Nothing",
       "recorded_at": "2026-12-19T09:13:20+00:00"
     },
@@ -233,6 +229,12 @@
       "fact_url": "https://www.youtube.com/watch?v=ovCPyyHutJU",
       "story_url": "https://www.youtube.com/watch?v=KmjAOKmmebQ",
       "recorded_at": "2026-12-27T01:38:30+00:00"
+    },
+    {
+      "title": "Miss Jury Duty? The $1,000 Fine",
+      "fact_url": "https://www.youtube.com/watch?v=Suhk3tstlYY",
+      "story_url": "https://www.youtube.com/watch?v=VjxAZzNL2-I",
+      "recorded_at": "2026-12-27T11:33:43+00:00"
     }
   ]
 }
