@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Your Phone Says SOS",
-      "recorded_at": "2026-12-19T03:17:28+00:00"
-    },
-    {
       "title": "Why Does Your Chest Hurt? More Than Your Heart",
       "recorded_at": "2026-12-19T04:11:21+00:00"
     },
@@ -231,6 +227,12 @@
       "fact_url": "https://www.youtube.com/watch?v=SK-h4_W60PQ",
       "story_url": "https://www.youtube.com/watch?v=sgp5nTpLjRA",
       "recorded_at": "2026-12-26T20:15:50+00:00"
+    },
+    {
+      "title": "Rabies: Why the Virus Takes Months to Reach Your Brain",
+      "fact_url": "https://www.youtube.com/watch?v=ovCPyyHutJU",
+      "story_url": "https://www.youtube.com/watch?v=KmjAOKmmebQ",
+      "recorded_at": "2026-12-27T01:38:30+00:00"
     }
   ]
 }
