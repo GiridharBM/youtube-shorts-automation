@@ -1,12 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Ice Cream Gives You Brain Freeze",
-      "fact_url": "https://www.youtube.com/watch?v=gvPgR-R7RlE",
-      "story_url": "https://www.youtube.com/watch?v=HtoZDSDFjH0",
-      "recorded_at": "2026-12-19T20:03:43+00:00"
-    },
-    {
       "title": "Why Your Brain Loves Being Scared",
       "fact_url": "https://www.youtube.com/watch?v=5Gtm17tbz3M",
       "story_url": "https://www.youtube.com/watch?v=nYPfIZzBJy0",
@@ -239,6 +233,12 @@
       "fact_url": "https://www.youtube.com/watch?v=nUHsBIrG6o0",
       "story_url": "https://www.youtube.com/watch?v=Nu91TVz5_YY",
       "recorded_at": "2026-12-28T01:59:59+00:00"
+    },
+    {
+      "title": "Why December 26 Is Called Boxing Day",
+      "fact_url": "https://www.youtube.com/watch?v=PPSkAXSRjnU",
+      "story_url": "https://www.youtube.com/watch?v=E0F1bMr_Xqo",
+      "recorded_at": "2026-12-28T12:51:43+00:00"
     }
   ]
 }
