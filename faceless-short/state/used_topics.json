@@ -1,10 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Does Daylight Saving Time Exist?",
-      "recorded_at": "2026-12-19T10:14:45+00:00"
-    },
-    {
       "title": "Why Ice Cream Gives You Brain Freeze",
       "fact_url": "https://www.youtube.com/watch?v=gvPgR-R7RlE",
       "story_url": "https://www.youtube.com/watch?v=HtoZDSDFjH0",
@@ -237,6 +233,12 @@
       "fact_url": "https://www.youtube.com/watch?v=jArK6Z_TBwE",
       "story_url": "https://www.youtube.com/watch?v=lpG93sh7O2s",
       "recorded_at": "2026-12-27T20:21:23+00:00"
+    },
+    {
+      "title": "How Animals Get Mange: 2 Burrowing Mites",
+      "fact_url": "https://www.youtube.com/watch?v=nUHsBIrG6o0",
+      "story_url": "https://www.youtube.com/watch?v=Nu91TVz5_YY",
+      "recorded_at": "2026-12-28T01:59:59+00:00"
     }
   ]
 }
