@@ -1,12 +1,6 @@
 {
   "topics": [
     {
-      "title": "Why Your Brain Loves Being Scared",
-      "fact_url": "https://www.youtube.com/watch?v=5Gtm17tbz3M",
-      "story_url": "https://www.youtube.com/watch?v=nYPfIZzBJy0",
-      "recorded_at": "2026-12-20T00:37:48+00:00"
-    },
-    {
       "title": "Why 1 in 3 People Wake Up Unable to Move",
       "fact_url": "https://www.youtube.com/watch?v=S_oBDYEoqqY",
       "story_url": "https://www.youtube.com/watch?v=h4WSDijl1Gw",
@@ -239,6 +233,12 @@
       "fact_url": "https://www.youtube.com/watch?v=PPSkAXSRjnU",
       "story_url": "https://www.youtube.com/watch?v=E0F1bMr_Xqo",
       "recorded_at": "2026-12-28T12:51:43+00:00"
+    },
+    {
+      "title": "Miss Jury Duty? The Court Can Order You to Show Cause",
+      "fact_url": "https://www.youtube.com/watch?v=OLCvOU_-qvs",
+      "story_url": "https://www.youtube.com/watch?v=h-AXBDDLgwY",
+      "recorded_at": "2026-12-29T00:43:59+00:00"
     }
   ]
 }
