@@ -2,7 +2,7 @@ name: Shorts factory (animated)
 
 on:
   # Started by "Shorts chain" (shorts-chain.yml), which keeps both workflows going until the daily limit
-  # (repository variable DAILY_VIDEOS, 6 if unset). "Run workflow" here makes one video on demand.
+  # (repository variable DAILY_VIDEOS, 12 if unset). "Run workflow" here makes one video on demand.
   workflow_dispatch:
     inputs:
       topic:

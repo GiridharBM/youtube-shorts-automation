@@ -211,10 +211,10 @@ average view duration, and returning-vs-new viewers per video, note the top 3 an
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together they publish up to **6 videos a day** (UTC). Every finished run also starts the next one if the day is behind
+Together they publish up to **12 videos a day** (UTC). Every finished run also starts the next one if the day is behind
 plan, so late or failed runs are made up. Rules, in `scripts/chain_next.py`:
 
-- The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 6 if unset.
+- The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 12 if unset.
   Above 8 the free picture allowance runs out. An automatic run without pictures stops and publishes nothing.
 - Runs you start by hand always go ahead, are not counted, and do not continue the chain. They do use pictures.
 

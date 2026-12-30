@@ -71,6 +71,7 @@ assert last_made([older, newer]) == FACTORY and last_made([older]) == FACELESS a
 assert total(ticking(6, range(24))) == 6 and total(ticking(6, [17])) == 6, "one late check must be enough for a day"
 assert total(ticking(6, range(24), fail=(1, 3))) == 6, "failed runs are made up"
 for _ in range(500):
-    cap = random.choice((1, 3, 6, 8))
+    cap = random.choice((1, 3, 6, 8, 12))
     assert total(ticking(cap, sorted(random.uniform(0, 24) for _ in range(random.randint(1, 24))))) <= cap
-print("chain ok; a normal day at 6:", [(round(h, 1), w.split("-")[0]) for h, w in ticking(6, range(24))])
+assert total(ticking(12, range(24))) == 12 and total(ticking(12, range(24), fail=(2, 5))) == 12, "12 must be reachable"
+print("chain ok; a normal day at 12:", [(round(h, 1), w.split("-")[0]) for h, w in ticking(12, range(24))])

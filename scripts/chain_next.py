@@ -4,7 +4,7 @@
   python chain_next.py chain   after a run: start the next one if the day is behind plan
   python chain_next.py tick    every hour (shorts-chain.yml): the same check, so nothing waits for a late timer
 
-The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 6 if unset.
+The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 12 if unset.
 Days are UTC, like the free picture allowance. Runs a person starts by hand always go ahead and are not counted;
 public ones also carry the chain on, private tests do not.
 """
@@ -28,9 +28,9 @@ INPUTS = {
 
 def limit() -> int:
     try:
-        return max(0, min(int(os.environ.get("DAILY_VIDEOS") or 6), 12))
+        return max(0, min(int(os.environ.get("DAILY_VIDEOS") or 12), 12))
     except ValueError:
-        return 6
+        return 12
 
 
 def due(cap: int, hour: float) -> int:
