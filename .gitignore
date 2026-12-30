@@ -6,3 +6,5 @@ shorts_output.mp4
 shorts_*.mp4
 artifacts/
 .generated/
+__pycache__/
+*.pyc

@@ -66,7 +66,8 @@ def ticking(cap, ticks, fail=()):
 
 
 assert {w for _, w in ticking(6, range(24))} == set(VIDEOS), "both workflows take turns"
-assert last_made(runs) == FACTORY and last_made(runs[:1]) == FACELESS and last_made([]) == FACTORY
+older, newer = run(1, FACELESS, at="2027-01-02T05:00:00Z"), run(2, FACTORY, at="2027-01-02T06:00:00Z")
+assert last_made([older, newer]) == FACTORY and last_made([older]) == FACELESS and last_made([]) == FACTORY
 assert total(ticking(6, range(24))) == 6 and total(ticking(6, [17])) == 6, "one late check must be enough for a day"
 assert total(ticking(6, range(24), fail=(1, 3))) == 6, "failed runs are made up"
 for _ in range(500):
