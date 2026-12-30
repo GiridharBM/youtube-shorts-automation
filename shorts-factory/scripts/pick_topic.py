@@ -90,7 +90,8 @@ Hard rules:
   paints a light, so write "a pitch-black room". Never ask for text, labels, numbers,
   logos, split screens, gore, or a real person's likeness.
 
-Return ONE JSON object and nothing else. No markdown fence, no commentary.
+Answer straight away from what you know. Do not search the web, run code or write
+files. Return ONE JSON object and nothing else. No markdown fence, no commentary.
 Schema:
 {{
   "topic": "short slug-like description of the subject, max 10 words",
@@ -182,6 +183,11 @@ def ask_opencode(prompt: str, cfg: dict, model: str | None = None) -> str:
     # Run in an empty throwaway dir: opencode is a coding agent, and we do not
     # want it reading or touching the repo while it is just writing copy.
     with tempfile.TemporaryDirectory(prefix="oc-") as tmp:
+        # A web search asks the user to pick a provider, which nobody can do in CI,
+        # and the cancelled question ends the whole run. Writing needs no tools.
+        write_json(pathlib.Path(tmp) / "opencode.json", {
+            "$schema": "https://opencode.ai/config.json", "websearch": False,
+            "permission": {"bash": "deny", "edit": "deny", "webfetch": "deny", "websearch": "deny"}})
         log(f"$ opencode run (model={model or 'default'}) in {tmp}")
         proc = subprocess.run(
             cmd, cwd=tmp, capture_output=True, text=True, timeout=600,

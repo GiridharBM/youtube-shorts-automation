@@ -15,7 +15,7 @@ Without this setup both workflows still run, with drawn scenes instead of painte
 
 1. Create a free Cloudflare account and stay on the **Workers Free** plan. It allows about 95 pictures a day and
    refuses further requests instead of billing.
-2. In the dashboard, copy the **Account ID**, then create an API token whose only permission is **Workers AI: Read**.
+2. In the dashboard, copy the **Account ID**, then create an API token with the **Workers AI: Read** and **Workers AI: Edit** permissions.
 3. Add both under **Settings → Secrets and variables → Actions** as `CF_ACCOUNT_ID` and `CF_API_TOKEN`.
 
 The daily schedule (3 videos) uses about 22 pictures: 12 for Shorts factory and 10 for the painted story. If many extra

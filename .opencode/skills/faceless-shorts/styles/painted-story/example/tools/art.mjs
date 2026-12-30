@@ -6,7 +6,7 @@
 //   node tools/art.mjs --list      print the full prompts, paint nothing
 //
 // "hero" in script.json is painted once and used as a reference, so the main character keeps the same face and clothes.
-// Needs CF_ACCOUNT_ID and CF_API_TOKEN (permission: Workers AI, Read). The free plan covers about 95 pictures a day.
+// Needs CF_ACCOUNT_ID and CF_API_TOKEN (permissions: Workers AI Read and Edit). The free plan covers about 95 pictures a day.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -6,7 +6,7 @@ web/data/art/b<beat>_<n>.jpg. The free plan allows about 95 pictures a day and
 refuses, rather than bills, beyond that.
 
 This never fails the run: a beat without pictures is drawn by web/src/scenes.js
-as before. Needs CF_ACCOUNT_ID and CF_API_TOKEN (permission: Workers AI, Read).
+as before. Needs CF_ACCOUNT_ID and CF_API_TOKEN (permissions: Workers AI Read and Edit).
 """
 from __future__ import annotations
 
