@@ -69,18 +69,25 @@ export function buildMetadata(script, style = '') {
         .slice(0, 8)
     : [];
 
+  const tags = (Array.isArray(script.tags) ? script.tags : [])
+    .filter(tag => typeof tag === 'string' && tag.trim())
+    .map(tag => cleanText(tag, 30).replace(/^#/, ''));
+  // Always end with a few hashtags: the writer's own, else ones built from its tags.
+  const written = summary.match(/#[\p{L}\p{N}_]+/gu) || [];
+  const built = tags.map(tag => `#${tag.replace(/[^\p{L}\p{N}]/gu, '')}`).filter(tag => tag.length > 2 && tag.length <= 20);
+  const hashtags = [...new Map(['#Shorts', '#survival', ...written, ...built].map(tag => [tag.toLowerCase(), tag])).values()]
+    .slice(0, 5).join(' ');
+
   const description = [
-    summary,
-    'Original faceless short made with the faceless-shorts skill.',
-    style ? `Style: ${style}.` : '',
+    summary.replace(/#[\p{L}\p{N}_]+/gu, '').trim(),
     sources.length > 0 ? `Sources:\n${sources.map(source => `- ${source.trim()}`).join('\n')}` : '',
-    '#Shorts'
+    hashtags
   ].filter(Boolean).join('\n\n').slice(0, MAX_DESCRIPTION_LENGTH);
 
   return {
     title,
     description,
-    tags: ['Shorts', ...(style ? [style] : [])].slice(0, 30),
+    tags: [...new Set(['Shorts', ...tags])].slice(0, 15),
     categoryId: STORY_STYLES.has(style) ? '24' : '27'
   };
 }

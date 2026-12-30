@@ -1,11 +1,8 @@
 name: Shorts factory (animated)
 
 on:
-  # Both workflows share one daily limit (repository variable DAILY_VIDEOS, 6 if unset).
-  # Each finished run starts the next while the day is behind plan: scripts/chain_next.py.
-  # GitHub usually starts scheduled runs about four hours after the time below.
-  schedule:
-    - cron: "37 4,12 * * *"
+  # Started by "Shorts chain" (shorts-chain.yml), which keeps both workflows going until the daily limit
+  # (repository variable DAILY_VIDEOS, 6 if unset). "Run workflow" here makes one video on demand.
   workflow_dispatch:
     inputs:
       topic:
@@ -318,4 +315,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: shorts-factory.yml
+          VISIBILITY: ${{ inputs.youtube_visibility }}
         run: python3 scripts/chain_next.py chain

@@ -1,8 +1,9 @@
 # YouTube Shorts automation
 
-Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
+**Shorts chain** (`shorts-chain.yml`) runs everything: every hour, and after each video, it starts the next one until the
+daily limit. Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
 
-- **Shorts factory (animated)** — one short per run. Scheduled twice a day with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
+- **Shorts factory (animated)** — one short per run. Started by the chain with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
 - **Generate faceless Shorts** — two skill-quality Shorts per run (one fact, one story), manual only. Uploads by default and always saves both MP4s and thumbnails as artifacts.
 
 Every video stays in one niche: **"What if you were trapped?"**, survival in one specific dangerous place.
@@ -46,7 +47,7 @@ If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube O
 `.github/workflows/faceless-short.yml` is a separate workflow that generates **two** Shorts with the
 vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
 OpenCode Go: one factual explainer and one story. It always saves both MP4s and thumbnails as a workflow
-artifact and uploads them to YouTube by default. It runs twice a day (2 shorts each) and can also be
+artifact and uploads them to YouTube by default. It is started by the chain (2 shorts per run) and can also be
 triggered manually (set `upload_to_youtube` to `false` for a dry run).
 
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the

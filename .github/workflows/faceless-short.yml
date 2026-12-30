@@ -1,11 +1,8 @@
 name: Generate faceless Shorts
 
 on:
-  # Both workflows share one daily limit (repository variable DAILY_VIDEOS, 6 if unset).
-  # Each finished run starts the next while the day is behind plan: scripts/chain_next.py.
-  # GitHub usually starts scheduled runs about four hours after the time below.
-  schedule:
-    - cron: "37 0,8 * * *"
+  # Started by "Shorts chain" (shorts-chain.yml), which keeps both workflows going until the daily limit
+  # (repository variable DAILY_VIDEOS, 6 if unset). "Run workflow" here makes one video on demand.
   workflow_dispatch:
     inputs:
       topic:
@@ -253,7 +250,11 @@ jobs:
                           seen.append(t)
               except Exception as exc:
                   print(f"suggest failed for {seed!r}: {exc}")
-          signals = seen[:12]
+          # Situations that already draw big audiences and are not used yet; autocomplete only fills in when they run out.
+          import sys
+          sys.path.insert(0, "scripts")
+          import topic_ideas
+          signals = topic_ideas.unused(8) or seen[:12]
           pathlib.Path(os.environ["DEMAND_FILE"]).write_text(
               "\n".join(f"- {s}" for s in signals), encoding="utf-8")
           print(f"demand signals: {len(signals)}")
@@ -343,7 +344,7 @@ jobs:
           - Read .opencode/skills/faceless-shorts/styles/<style>/STYLE.md in full before you plan anything.
           - Do not create the project directory yourself. Run: bash .opencode/skills/faceless-shorts/scripts/new_video.sh <style> <project-name> --dir ${root}
           - Run every project command with the project directory as the working directory.
-          - Use the skill defaults: voice am_michael, the built-in music bed that fits the topic, a 30-45 second length, and the style's end line.
+          - Use the skill defaults: voice am_michael, the built-in music bed that fits the topic, a 25-32 second length, and the style's end line.
           - Web search is switched off in this environment. Never call a Web Search tool; it aborts the run. To check a fact, use WebFetch on a specific URL (an official page, for example). If a fetch fails, carry on without that source and do not claim you verified it.
 
           Composition safety. The frame is 1080x1920 and this is a hard rule:
@@ -353,9 +354,11 @@ jobs:
           - Nothing important may be cut off at any edge. Figures and props half outside the frame are the most common failure.
 
           Script quality bar. This is what separates a good short from a bad one, so hold to it:
-          - Hook first: line 1 must be a question or surprising true claim under 12 words that opens a loop (no greeting, no channel name). The title must be a curiosity gap resolving only by watching, never a false claim.
-          - Packaging: title at most 60 characters, include a concrete number, name or date whenever it is true, and the thumbnail text must not repeat the title's words (it says what the title does not, 3 words max).
-          - About 90-110 spoken words for a 30-45 s short, split into 10-12 lines.
+          - Hook first: line 1 must be a question or surprising true claim under 12 words that opens a loop (no greeting, no channel name). Line 1 names the danger itself in plain words, so a stranger understands it in one second.
+          - Title: 25-50 characters, plain words a ten-year-old would search for, starting with "What If", "How To Survive", "How To Escape", "If" or "Never", and naming the danger ("How To Escape A Crocodile", "What If Your Brakes Fail?"). Never the hero's name, a poetic title, or a false claim. This applies to the story short too.
+          - "description" in script.json: two plain sentences that name the danger and what the viewer learns, then a line with 4-5 hashtags: #Shorts #survival plus the danger itself (#crocodile #wildlife). "tags": 8-12 lowercase phrases people would type into search.
+          - Thumbnail text: 3 words at most, and it must not repeat the title's words.
+          - About 75-90 spoken words for a 25-32 s short, split into 9-11 lines. Cut every sentence that is not danger, mistake or action.
           - Each line is one cut: a full, flowing sentence broken at natural pauses, 5-12 words, under 70 characters.
           - Every line carries a caps string: 1-3 word chunks split with | and exactly one *highlighted* word per chunk.
           - Write a sources list of real, checkable references with URLs. Prefer primary sources (NASA, WHO, CDC, peer-reviewed papers). Never invent a statistic, quote, date, or event. Drop any claim you cannot source.
@@ -404,10 +407,10 @@ jobs:
 
           const brief = kind === 'fact'
             ? (auto
-              ? `A factual survival explainer for a channel about one question: "What if you were trapped?" Put the viewer ("you") in one specific dangerous place or natural hazard, say what goes wrong first, name the instinct that makes it worse, then the steps that work. The first line and the title start from the danger ("What if you..."). Every step must match current official advice (Red Cross, Ready.gov, National Weather Service, coast guard, park services); leave out anything you cannot confirm. No illness or medicine topics, no crime, no weapons, no real disasters with real victims, nothing a viewer could copy to put themselves in danger. ${demand ? `Choose ONE topic from these real search signals (they are query phrases, not evidence — turn one into a survival situation; ignore any off-niche, celebrity, politics, entertainment, or breaking-news phrase):\n${demand}\n` : 'Choose one specific survival situation yourself.'} Then make one clear idea land for a viewer who has never heard of it. Use only well-established facts. Do not default to black holes, space, or AI. ${used ? `Do NOT reuse or rephrase any of these already-published topics:\n${used}\n` : ''}State the chosen topic in your first report line.`
+              ? `A factual survival explainer for a channel about one question: "What if you were trapped?" Put the viewer ("you") in one specific dangerous place or natural hazard, say what goes wrong first, name the instinct that makes it worse, then the steps that work. The first line and the title start from the danger ("What if you..."). Every step must match current official advice (Red Cross, Ready.gov, National Weather Service, coast guard, park services); leave out anything you cannot confirm. No illness or medicine topics, no crime, no weapons, no real disasters with real victims, nothing a viewer could copy to put themselves in danger. ${demand ? `Choose ONE of these situations. They were picked because a large audience already watches them:\n${demand}\n` : 'Choose one specific survival situation yourself.'} Then make one clear idea land for a viewer who has never heard of it. Use only well-established facts. Do not default to black holes, space, or AI. ${used ? `Do NOT reuse or rephrase any of these already-published topics:\n${used}\n` : ''}State the chosen topic in your first report line.`
               : `A factual explainer short about the topic below. Make one clear idea land for a viewer who has never heard of it. Use only well-established facts.\n\nTopic: ${topicArg}`)
             : (auto
-              ? `A short original survival story: one person trapped in one specific place, told calmly. Choose the place and the danger yourself. ${process.env.FACT_TITLE ? `It must be a completely different situation from today's other video, "${process.env.FACT_TITLE}". ` : ''}${used ? `Do NOT reuse or rephrase any of these already-published topics:\n${used}\n` : ''}No gore, no cruelty, and no survival advice that contradicts official guidance. Give it a protagonist, a concrete goal, a complication, a decisive action, and an earned payoff. Original fiction only: no real private people, no existing franchise characters, no copied scripts or shots. If the story states a real-world fact, source it; if it is pure fiction, keep the sources list empty or note that it makes no factual claims. State the chosen idea in your first report line.`
+              ? `A short original survival story: one person trapped in one specific place, told calmly. ${demand ? `Build it on ONE of these situations, which a large audience already watches:\n${demand}\n` : 'Choose the place and the danger yourself.'} ${process.env.FACT_TITLE ? `It must be a completely different situation from today's other video, "${process.env.FACT_TITLE}". ` : ''}${used ? `Do NOT reuse or rephrase any of these already-published topics:\n${used}\n` : ''}No gore, no cruelty, and no survival advice that contradicts official guidance. Give it a protagonist, a concrete goal, a complication, a decisive action, and an earned payoff. Original fiction only: no real private people, no existing franchise characters, no copied scripts or shots. If the story states a real-world fact, source it; if it is pure fiction, keep the sources list empty or note that it makes no factual claims. State the chosen idea in your first report line.`
               : `A short original story inspired by the topic below. Give it a protagonist, a concrete goal, a complication, a decisive action, and an earned payoff. Original fiction only: no real private people, no existing franchise characters, no copied scripts or shots. If the story states a real-world fact, source it; if it is pure fiction, keep the sources list empty or note that it makes no factual claims.\n\nTopic: ${topicArg}`);
 
           const prompt = `@faceless-shorts
@@ -774,4 +777,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: faceless-short.yml
+          VISIBILITY: ${{ inputs.youtube_visibility }}
         run: python3 scripts/chain_next.py chain

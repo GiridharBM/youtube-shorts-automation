@@ -1,0 +1,29 @@
+name: Shorts chain (start here)
+
+# The one clock for both Shorts workflows. Every hour it looks at how many videos today has and starts the next run
+# if the day is behind plan. Each finished run does the same, so one start is enough to carry a whole day.
+# "Run workflow" on this page starts the chain straight away.
+on:
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: shorts-chain
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the next video if the day is behind plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
+        run: python3 scripts/chain_next.py tick

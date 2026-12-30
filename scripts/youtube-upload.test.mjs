@@ -20,7 +20,7 @@ test('builds YouTube metadata with a safe title, sources, and style', () => {
   assert.match(metadata.description, /A quick explanation\./);
   assert.match(metadata.description, /Source one/);
   assert.match(metadata.description, /#Shorts/);
-  assert.deepEqual(metadata.tags, ['Shorts', 'paper-atlas']);
+  assert.deepEqual(metadata.tags, ['Shorts']);
   assert.equal(metadata.categoryId, '24');
 });
 
@@ -81,4 +81,12 @@ test('recognizes processing success and failures', () => {  assert.equal(isProce
     processingDetails: { processingStatus: 'processing' },
     status: { uploadStatus: 'uploaded' }
   }), '');
+});
+
+test('always ends the description with up to five hashtags', () => {
+  const written = buildMetadata({ title: 'How To Escape A Crocodile', description: 'What works. #Shorts #crocodile #wildlife', tags: ['crocodile attack'] });
+  assert.match(written.description, /What works\.\n\n#Shorts #survival #crocodile #wildlife #crocodileattack$/);
+  const none = buildMetadata({ title: 'What If Your Brakes Fail?' });
+  assert.equal(none.description, '#Shorts #survival');
+  assert.deepEqual(written.tags, ['Shorts', 'crocodile attack']);
 });

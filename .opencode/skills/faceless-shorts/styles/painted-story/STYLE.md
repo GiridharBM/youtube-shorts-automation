@@ -39,7 +39,7 @@ Each line has `text` and `caps` as in every style, plus:
 - Never ask for text, a real person, a brand, or a known character.
 
 ## 3. Writing the story
-- 90-105 words. Line 1 opens a question in the first two seconds. One hero, one want, one complication, one choice.
+- 75-90 words. Line 1 names the danger in plain words, in the first two seconds. One hero, one want, one complication, one choice.
 - The last line changes what the first line meant.
 - Short sentences, plain words. Leave a pause before the turn.
 - Change picture every 3-5 seconds, on the line where something new is seen.

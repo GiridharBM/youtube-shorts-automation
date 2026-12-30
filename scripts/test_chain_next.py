@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from chain_next import VIDEOS, due, made, next_run
+from chain_next import VIDEOS, busy, due, last_made, made, next_run
 
 FACTORY, FACELESS = "shorts-factory.yml", "faceless-short.yml"
 
@@ -46,4 +46,30 @@ runs = [run(1, FACELESS), run(2, FACTORY, "workflow_dispatch", "github-actions[b
         run(3, FACTORY, "workflow_dispatch"), run(4, FACTORY, end="failure"), run(5, FACTORY, status="in_progress", end=None),
         run(6, FACTORY, at="2027-01-01T23:00:00Z"), run(7, "kids-long-video.yml"), run(9, FACTORY)]
 assert made(runs, "2027-01-02", "9") == 4, "by hand, failed, yesterday, other workflows and this run must not count"
-print("chain ok; a normal day at 6:", [(round(h, 1), w.split("-")[0]) for h, w in day(6, lambda: 4.4)])
+assert busy(runs) and not busy([r for r in runs if r["id"] != 5]), "only a running automatic run is busy"
+
+
+def ticking(cap, ticks, fail=()):
+    """A day driven by shorts-chain.yml: hourly checks (some lost), each run carrying the chain on."""
+    done, free, starts = [], 0, 0
+    for hour in ticks:
+        name = next_run(total(done), cap, hour, done[-1][1] if done else FACTORY) if hour >= free else None
+        while name:
+            starts += 1
+            hour += .5 if name == FACELESS else .15
+            free = hour
+            if starts in fail or hour >= 24:
+                break
+            done.append((hour, name))
+            name = next_run(total(done), cap, hour, name)
+    return done
+
+
+assert {w for _, w in ticking(6, range(24))} == set(VIDEOS), "both workflows take turns"
+assert last_made(runs) == FACTORY and last_made(runs[:1]) == FACELESS and last_made([]) == FACTORY
+assert total(ticking(6, range(24))) == 6 and total(ticking(6, [17])) == 6, "one late check must be enough for a day"
+assert total(ticking(6, range(24), fail=(1, 3))) == 6, "failed runs are made up"
+for _ in range(500):
+    cap = random.choice((1, 3, 6, 8))
+    assert total(ticking(cap, sorted(random.uniform(0, 24) for _ in range(random.randint(1, 24))))) <= cap
+print("chain ok; a normal day at 6:", [(round(h, 1), w.split("-")[0]) for h, w in ticking(6, range(24))])

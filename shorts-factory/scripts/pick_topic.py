@@ -26,6 +26,8 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+import topic_ideas
 from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
                     same_topic, token_set, write_json)
 
@@ -48,9 +50,7 @@ short-form video.
 SERIES (recurring formats — choose the one that fits best and make a new episode of it):
 {series}
 
-DEMAND SIGNALS (real searches happening now; prefer topics these point to, but only
-with claims you are certain are true — never treat a trend headline as a fact):
-YouTube search suggestions:
+SITUATIONS (a large audience already watches these; build the video on ONE of them):
 {suggestions_block}
 
 Hard rules:
@@ -61,11 +61,11 @@ Hard rules:
   goes wrong first, the instinct that makes it worse, then what actually works.
 - Survival steps must match current official advice (Red Cross, Ready.gov, National
   Weather Service, coast guard, park services). If you are not certain, leave it out.
-- Ignore search suggestions about games, films, songs, exams or relationships.
 - No illness or medicine topics, no crime, no weapons, no real disasters with real
   victims, no gore, and nothing a viewer could copy to put themselves in danger.
 - Narration must total about {target_words} words across exactly {beats} beats.
-- Beat 1 is the hook: it must land in under 12 words and create an open loop.
+- Beat 1 is the hook: under 10 words, naming the danger itself in plain words, so a
+  stranger understands it in one second and needs to know what happens.
   No greetings, no "in this video", no "welcome back", no channel name.
 - Every factual claim must be true and checkable. If you are not certain a
   number is right, leave the number out and describe it qualitatively instead.
@@ -73,10 +73,13 @@ Hard rules:
   read aloud, no emoji anywhere in the narration.
 - The last beat ends on a thought that makes a rewatch feel worth it. Do not
   say "like and subscribe".
-- Title: curiosity gap — a question or a surprising, TRUE claim a viewer must click
-  to resolve. No generic titles ("Interesting facts about X"), no false claims.
-- Packaging: the title is at most 60 characters and includes a concrete number,
-  name or date whenever the script supports one. The first beat's overlay is the
+- Title: 25-50 characters before #Shorts, in plain words a ten-year-old would search
+  for. Start with "What If", "How To Survive", "How To Escape", "If" or "Never" and
+  name the danger: "How To Escape A Crocodile", "What If Your Brakes Fail?". No clever
+  or poetic titles, no names, no false claims.
+- Description: two plain sentences naming the danger and what the viewer learns, then
+  4-5 hashtags: #Shorts #survival plus the danger itself (#crocodile #wildlife).
+- Packaging: the first beat's overlay is the
   thumbnail text: at most 3 words, and it must NOT repeat the title's words — it
   says what the title does not.
 - "overlay" is 2-5 words of BIG on-screen text for that beat. It is not the
@@ -258,6 +261,10 @@ def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
         problems.append(f"narration is {words} words, target {cfg['script']['target_words']}")
 
     title = str(data["title"])
+    if not re.match(r"(what if|how to|how do|if |never )", title.strip(), re.I):
+        problems.append('title must start with "What If", "How To Survive", "How To Escape", "If" or "Never"')
+    if len(re.findall(r"#\w+", str(data["description"]))) < 3:
+        problems.append("description needs 4-5 hashtags on its last line")
     if len(title) > int(cfg["script"]["max_title_chars"]):
         problems.append(f"title too long ({len(title)} chars, max {cfg['script']['max_title_chars']})")
 
@@ -294,7 +301,7 @@ def main() -> None:
     forced = (os.environ.get("FORCE_TOPIC") or "").strip()
     used_block = "\n".join(f"  - {t}" for t in recent) or "  - (nothing yet)"
     series_block = "\n".join(f"  - {s}" for s in cfg["channel"].get("series", [])) or "  - (general)"
-    suggestions = [] if forced else fetch_suggestions(cfg["channel"]["seeds"])
+    suggestions = [] if forced else topic_ideas.unused(8) or fetch_suggestions(cfg["channel"]["seeds"])
     suggestions_block = "\n".join(f"  - {s}" for s in suggestions) or "  - (unavailable)"
     prompt = PROMPT.format(
         niche=forced or cfg["channel"]["niche"],
