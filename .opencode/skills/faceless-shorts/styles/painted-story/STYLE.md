@@ -35,6 +35,7 @@ Each line has `text` and `caps` as in every style, plus:
   the right ...") and show them from behind.
 - Only name what should be there. "No light" paints a light; write "a pitch-black sea" instead.
 - Avoid what paints badly: hands doing fiddly work, crowds, mirrors, writing, screens, maps.
+- No scars, cuts, bruises, blood, tattoos or jewellery on anyone: they are painted as fresh wounds that change every time.
 - Never ask for text, a real person, a brand, or a known character.
 
 ## 3. Writing the story

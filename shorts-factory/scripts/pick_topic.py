@@ -86,6 +86,8 @@ Hard rules:
 - "hero" is one sentence describing the person who lives through this, used in every
   picture: a first name, age, hair, face, and ONE bold coloured garment. This time it
   is {hero}. Invent the name, hair and face to fit.
+  Keep the face plain and unhurt: no scars, cuts, bruises, blood, tattoos, make-up
+  or jewellery, here or in any picture. The painter turns them into wounds.
   The narration still says "you" and never says the name.
 - "art" is exactly {per_beat} picture descriptions for that beat, 20-35 words each, written
   like a novelist describing one frozen moment. An illustrator who cannot hear the
@@ -231,7 +233,10 @@ def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
             problems.append(f"missing `{key}`")
     if problems:
         return problems
-
+    seen = " ".join([str(data["hero"])] + [str(a) for b in data["beats"] if isinstance(b, dict) for a in (b.get("art") or [])])
+    hurt = re.search(r"\b(scars?|scarred|wounds?|wounded|bleeding|blood|bloody|bruis\w+|gash\w*|tattoos?)\b", seen, re.I)
+    if hurt:
+        problems.append(f"hero or art mentions {hurt[0]!r}; keep everyone unhurt and unmarked")
     want = int(cfg["script"]["beats"])
     beats = data["beats"]
     if not isinstance(beats, list) or not (want - 1 <= len(beats) <= want + 1):
