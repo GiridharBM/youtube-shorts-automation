@@ -8,7 +8,8 @@ You write `script.json`. The code does the rest: **do not edit `src/`**.
 ## 1. script.json
 Top level: `voice` "af_heart", `speed` 0.98, `outro` 1.4, `gap` 0.34, `music` "tension" (or "bed" for a light story),
 `sources` [] for pure fiction, and `hero`: the main character in one sentence, starting with a first name, then age,
-hair, face and clothes with colours.
+hair, face and clothes, with ONE bold bright garment (red parka, yellow raincoat) so they stand out in every picture.
+`look` is optional and usually set by the workflow; the choices are in `example/tools/looks.json`.
 
 Each line has `text` and `caps` as in every style, plus:
 
@@ -23,7 +24,11 @@ Each line has `text` and `caps` as in every style, plus:
 - The painter sees only this sentence. Name the subject, the action, the place and the light every time.
 - Write the hero's first name when they appear; their full description and portrait are added for you. Describe every
   other person in full, the same way each time.
-- One clear subject, in the upper half (captions cover the lower third). Mix wide views, close-ups and views from behind. At most two people in a picture.
+- One frozen moment, 20-35 words, written the way a novelist would. The hero or the danger must be in every picture,
+  large and doing something. Show the hero's face in at least half of them.
+- Never an empty room, hallway or door, a close-up of hands, or an object alone. Nothing may hide a face or head.
+- Name the place in full every time ("inside a steel elevator", never just "the car").
+- Mix wide views, low angles, faces and views from above. At most two people in a picture.
 - One person per picture paints best. For two, leave the hero's name out, describe both by position ("on the left ... on
   the right ...") and show them from behind.
 - Only name what should be there. "No light" paints a light; write "a pitch-black sea" instead.

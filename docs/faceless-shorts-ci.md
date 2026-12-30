@@ -61,7 +61,7 @@ collection step verifies it.
   non-silent audio, and a portrait JPEG thumbnail. A video shorter than 15 s means the script was too
   thin and the job fails instead of publishing a clip like that.
 
-Style choice drives both look and render time. The defaults are `stick-story` (fact) and `painted-story` (story).
+Style choice drives both look and render time. Both videos default to `painted-story`.
 `painted-story` uses pictures from Cloudflare's free plan (`CF_ACCOUNT_ID` and `CF_API_TOKEN` secrets, see the main
 README); if they are missing or the day's allowance is used up, the run switches to `stick-story`. These are 2D styles, so they render quickly on a hosted CPU runner. The 3D styles
 (`deep-dive`, `night-file`, `tall-tale`) match a high-end local render but need software rendering:
@@ -184,7 +184,7 @@ bucket. The channel's own daily upload limit still applies; check both if volume
 1. Open **Actions → Generate faceless Shorts → Run workflow**.
 2. Leave `topic` as `auto` to let the fact run choose a fresh subject and the story run follow its
    title, or type a topic to seed both shorts with it.
-3. Choose `fact_style` (default `inside-out`) and `story_style` (default `stick-story`).
+3. Choose `fact_style`, `story_style` (both default to `painted-story`) and `look` (default `anime-film`).
 4. Choose an OpenCode Go `model`.
 5. `upload_to_youtube` defaults to `true`; choose `youtube_visibility`:
    - `private` (default)
@@ -202,8 +202,8 @@ dialog is unchanged and still lets you pick any input.
 
 - `shorts-factory.yml`: once a day at `15:37 UTC`. Free model, voice `kokoro:af_heart`, 30 fps, **public** upload.
   The niche, series and search seeds are in `shorts-factory/config.yaml`.
-- `faceless-short.yml`: once a day at `03:37 UTC`. Makes two videos: a survival explainer (`stick-story`) and a
-  separate survival story (`painted-story`), both **public**.
+- `faceless-short.yml`: once a day at `03:37 UTC`. Makes two `painted-story` videos: a survival explainer and a
+  separate survival story, both **public**.
 - Both read every earlier title in the two `state/used_topics.json` files, so topics do not repeat.
 
 Weekly views review (manual — Studio data is not accessible from CI): export impressions, CTR,

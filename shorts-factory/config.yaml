@@ -55,13 +55,10 @@ voice:
 art:
   # Pictures come from Cloudflare's free Workers AI plan (scripts/art.py).
   model: "@cf/black-forest-labs/flux-2-klein-4b"
-  per_beat: 2                  # 6 beats x 2 = 12 pictures; the free plan covers ~95 a day
-  look: >-
-    Semi-realistic modern anime feature film still, soft painterly digital
-    painting with visible brushwork and delicate line work, natural
-    proportions, cinematic lighting with one warm light source against deep
-    teal shadow, rich atmosphere, main subject large in the upper half
-    of a tall vertical frame, lower third calm and dark. No text, no letters, no numbers, no watermark.
+  per_beat: 2                  # 6 beats x 2 + a portrait = 13 pictures; the free plan covers ~95 a day
+  # The look of the pictures: anime-film | bunker-thriller | storybook | retro-comic | clay-diorama
+  # Their descriptions are in .opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json
+  look: "anime-film"
 
 captions:
   # Captions are drawn on the canvas (web/src/core/captions.js), not burned in

@@ -18,8 +18,23 @@ Without this setup both workflows still run, with drawn scenes instead of painte
 2. In the dashboard, copy the **Account ID**, then create an API token with the **Workers AI: Read** and **Workers AI: Edit** permissions.
 3. Add both under **Settings → Secrets and variables → Actions** as `CF_ACCOUNT_ID` and `CF_API_TOKEN`.
 
-The daily schedule (3 videos) uses about 22 pictures: 12 for Shorts factory and 10 for the painted story. If many extra
+The daily schedule (3 videos) uses about 32 pictures: 13 for Shorts factory and 19 for the two painted stories. If many extra
 manual runs use up the allowance, the rest of that day falls back to drawn scenes. It resets at 00:00 UTC.
+
+### Picture styles
+
+Both **Run workflow** forms have a style menu (`style` in Shorts factory, `look` in Faceless Shorts):
+
+| Style | Look |
+|---|---|
+| `anime-film` | Hand-painted anime film with bold colour. The daily schedule uses this |
+| `bunker-thriller` | Teal concrete, warm lamplight and one red light, like Orrin Island |
+| `storybook` | Dark fairytale in gouache and ink |
+| `retro-comic` | 1970s adventure comic |
+| `clay-diorama` | Stop-motion clay and miniature sets |
+
+To change a style or add one, edit `.opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json`, then
+add its name to the menus in both workflow files.
 
 Run the local helper tests with `npm test`. Rendering additionally requires FFmpeg, `rsvg-convert`, Piper, and the configured voice model.
 

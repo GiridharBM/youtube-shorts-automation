@@ -14,11 +14,16 @@ on:
         default: auto
         type: string
       style:
-        description: Colour palette ("auto" hashes it from the topic)
+        description: Style of the painted pictures (anime-film is what the schedule uses)
         required: true
-        default: auto
+        default: anime-film
         type: choice
-        options: [auto, midnight, mint, ember, arctic, amber, ultra, moss]
+        options:
+          - anime-film
+          - bunker-thriller
+          - storybook
+          - retro-comic
+          - clay-diorama
       model:
         description: OpenCode Go or free model that writes the script
         required: true
@@ -122,7 +127,7 @@ jobs:
       # Scheduled events have no dispatch inputs; use fixed settings there.
       # Manual runs still use whatever was selected in the Run workflow dialog.
       FORCE_TOPIC: ${{ github.event_name == 'schedule' && 'auto' || (inputs.topic != 'auto' && inputs.topic || '') }}
-      VIDEO_STYLE: ${{ github.event_name == 'schedule' && 'auto' || (inputs.style || 'auto') }}
+      ART_LOOK: ${{ github.event_name == 'schedule' && 'anime-film' || (inputs.style || 'anime-film') }}
       OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode/deepseek-v4.1-flash-free' || (inputs.model || '') }}
       VOICE_SELECT: ${{ github.event_name == 'schedule' && 'kokoro:af_heart' || (inputs.voice || 'kokoro:af_heart') }}
       YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_visibility || 'private') }}

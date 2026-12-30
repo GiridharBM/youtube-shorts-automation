@@ -82,13 +82,23 @@ Hard rules:
   narration. It must be punchy and readable at a glance.
 - "visual" is a short noun phrase naming the concrete object/scene for that
   beat, used to pick artwork. No camera directions.
-- "art" is exactly {per_beat} picture descriptions for that beat, 12-25 words each. An
-  illustrator who cannot hear the narration paints them, so name the subject every
-  time and say what it is doing, where, and the light. One clear subject per
-  picture, a different view each time (wide, close-up, from below, inside).
-  Show the real thing, not a diagram. Describe only what is there: "no light"
-  paints a light, so write "a pitch-black room". Never ask for text, labels, numbers,
-  logos, split screens, gore, or a real person's likeness.
+- "hero" is one sentence describing the person who lives through this, used in every
+  picture: a first name, age, hair, face, and ONE bold coloured garment (for example
+  "Ana, a woman of thirty with short curly black hair, a freckled face and a bright
+  red parka"). The narration still says "you" and never says the name.
+- "art" is exactly {per_beat} picture descriptions for that beat, 20-35 words each, written
+  like a novelist describing one frozen moment. An illustrator who cannot hear the
+  narration paints them. Rules: the hero or the danger itself must be in every picture, large, and doing something:
+  climbing, bracing, shouting, crawling, staring at the rising water. Show the
+  hero's face in at least half of them. Use bold colour and one clear light source.
+  Never an empty room, hallway or door, never a close-up of hands, an object alone,
+  or a figure only seen from behind. Nothing may hide a face or head.
+  Write the hero's first name whenever they appear, and name the place in full in
+  every description ("inside a steel elevator", not "the car"). One moment per picture, a
+  different view each time (wide, low angle, close on the face, from above).
+  Describe only what is there: "no light" paints a light, so write "a pitch-black
+  room". Never ask for text, labels, numbers, logos, split screens, gore, or a real
+  person's likeness.
 
 Answer straight away from what you know. Do not search the web, run code or write
 files. Return ONE JSON object and nothing else. No markdown fence, no commentary.
@@ -98,6 +108,7 @@ Schema:
   "title": "YouTube title, max {max_title} chars, ends with #Shorts",
   "description": "2-3 sentence description, then 3-5 hashtags on a new line",
   "tags": ["8-12 lowercase youtube tags"],
+  "hero": "Name, age, hair, face, one bold coloured garment",
   "beats": [
     {{"text": "narration for this beat",
       "overlay": "BIG ON SCREEN TEXT",
@@ -202,7 +213,7 @@ def ask_opencode(prompt: str, cfg: dict, model: str | None = None) -> str:
 
 def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
     problems: list[str] = []
-    for key in ("topic", "title", "description", "tags", "beats"):
+    for key in ("topic", "title", "description", "tags", "hero", "beats"):
         if not data.get(key):
             problems.append(f"missing `{key}`")
     if problems:

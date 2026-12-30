@@ -15,9 +15,10 @@ on:
       fact_style:
         description: Style for the factual explainer short
         required: true
-        default: stick-story
+        default: painted-story
         type: choice
         options:
+          - painted-story
           - inside-out
           - deep-dive
           - stick-story
@@ -37,6 +38,17 @@ on:
           - inside-out
           - deep-dive
           - night-file
+      look:
+        description: Look of the painted pictures (anime-film is what the schedule uses)
+        required: true
+        default: anime-film
+        type: choice
+        options:
+          - anime-film
+          - bunker-thriller
+          - storybook
+          - retro-comic
+          - clay-diorama
       model:
         description: OpenCode Go or free model (must be present in the current catalog)
         required: true
@@ -249,11 +261,12 @@ jobs:
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           MODEL: ${{ github.event_name == 'schedule' && 'opencode/deepseek-v4.1-flash-free' || inputs.model }}
-          FACT_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.fact_style }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.story_style }}
           TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          ART_LOOK: ${{ github.event_name == 'schedule' && 'anime-film' || inputs.look }}
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
           DEMAND_FILE: ${{ runner.temp }}/demand-signals.txt
@@ -263,10 +276,11 @@ jobs:
           mkdir -p "$GENERATED_ROOT"
 
           # Painted stories need the free picture service. Check it once, before any writing starts.
-          if [ "$STORY_STYLE" = painted-story ] \
+          if [[ "$FACT_STYLE $STORY_STYLE" == *painted-story* ]] \
             && ! node .opencode/skills/faceless-shorts/styles/painted-story/example/tools/art.mjs --test; then
             echo "::warning::Pictures are unavailable (missing CF_ secrets or today's free allowance is used up); using stick-story."
-            export STORY_STYLE=stick-story
+            [ "$FACT_STYLE" = painted-story ] && export FACT_STYLE=stick-story
+            [ "$STORY_STYLE" = painted-story ] && export STORY_STYLE=stick-story
           fi
 
           # Web search needs an interactive provider choice, which CI cannot answer, and a
@@ -321,7 +335,8 @@ jobs:
 
           ${style === 'painted-story' ? `Pictures (painted-story only; this replaces the Shots section and changes the build order):
           - Do NOT edit src/shots.js. Every scene comes from the "art", "move", "fx" and "sound" fields in script.json, as STYLE.md explains.
-          - Set "hero" to one sentence with a first name, age, hair and clothes. Use that first name in "art" whenever they appear.
+          - Set "hero" to one sentence with a first name, age, hair, face and ONE bold bright garment. Use that first name in "art" whenever they appear.${kind === 'fact' ? ' In this explainer the narration says "you" and never says the name; the hero is simply the person we watch live through it. Real sources are still required.' : ''}
+          - Write each "art" like a novelist describing one frozen moment, 20-35 words. The hero or the danger itself is in every picture, large, doing something, with a visible face in at least half. Never an empty room, hallway or door, a close-up of hands, or an object alone.
           - At most 8 lines may have "art". A line without it stays on the picture before it.
           - After words.py, run: node tools/art.mjs   (must print ART OK). Open every picture in data/art. If one is clearly wrong (extra limbs, wrong subject, stray lettering), rewrite its "art" and run: node tools/art.mjs --redo <line number>. Redo at most 2 pictures; the daily allowance is small.
           - This style is the one exception to the skill's rule against AI pictures.
@@ -594,7 +609,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          FACT_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.fact_style }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.story_style }}
           VISIBILITY: ${{ github.event_name == 'schedule' && 'public' || inputs.youtube_visibility }}
         run: |
@@ -656,7 +671,7 @@ jobs:
       - name: Write job summary
         if: always()
         env:
-          FACT_STYLE: ${{ github.event_name == 'schedule' && 'stick-story' || inputs.fact_style }}
+          FACT_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.fact_style }}
           STORY_STYLE: ${{ github.event_name == 'schedule' && 'painted-story' || inputs.story_style }}
           MODEL: ${{ github.event_name == 'schedule' && 'opencode/deepseek-v4.1-flash-free' || inputs.model }}
           UPLOAD_REQUESTED: ${{ github.event_name == 'schedule' && 'true' || inputs.upload_to_youtube }}

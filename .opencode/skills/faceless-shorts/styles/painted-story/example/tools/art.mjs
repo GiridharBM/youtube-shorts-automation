@@ -12,8 +12,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'data/art');
-const LOOK = 'Semi-realistic modern anime feature film still, soft painterly digital painting with visible brushwork and delicate line work, natural human proportions, '
-  + 'cinematic lighting with one warm light source against deep blue-teal shadow, rich atmosphere, main subject large in the upper half of a tall vertical frame, lower third calm and dark. No text, no letters, no watermark.';
+// The look of every picture: ART_LOOK (set by the workflow), else "look" in script.json, else anime-film. See looks.json.
+const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/looks.json'), 'utf8'));
+const script = JSON.parse(fs.readFileSync(path.join(ROOT, 'script.json'), 'utf8'));
+const lookName = [process.env.ART_LOOK, script.look, 'anime-film'].find((n) => LOOKS[n]);
+const LOOK = `${LOOKS[lookName]} Main subject large and well lit in the middle of a tall vertical frame. No text, no letters, no numbers, no watermark.`;
 const MODEL = '@cf/black-forest-labs/flux-2-klein-4b', MAX = 8;
 const { CF_ACCOUNT_ID: ID, CF_API_TOKEN: KEY } = process.env;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +51,7 @@ if (args.includes('--test')) {
 } else await main();
 
 async function main() {
-const script = JSON.parse(fs.readFileSync(path.join(ROOT, 'script.json'), 'utf8')), hero = (script.hero || '').trim();
+const hero = (script.hero || '').trim();
 const name = hero.split(/[ ,]/)[0], inShot = (s) => name && new RegExp(`\\b${name.replace(/\W/g, '')}\\b`, 'i').test(s);
 const jobs = script.lines.map((l, i) => ({ i, l })).filter(({ l }) => l.art);
 if (jobs.length > MAX) { console.error(`${jobs.length} pictures planned; keep it to ${MAX} so the free daily allowance lasts`); process.exitCode = 1; return; }
@@ -65,7 +68,7 @@ const redo = args.includes('--redo') ? args[args.indexOf('--redo') + 1].split(',
 let ref;
 if (hero && jobs.some((j) => inShot(j.l.art))) {
   const f = path.join(OUT, 'hero.jpg');
-  if (!fresh(f, hero)) save(f, await paint(`${hero}. Waist-up portrait, facing the viewer, plain dark teal background. ${LOOK}`, { width: 496, height: 496, seed: 7 }), hero);
+  if (!fresh(f, `${lookName} ${hero}`)) save(f, await paint(`${hero}. Waist-up portrait, facing the viewer, plain softly lit background. ${LOOK}`, { width: 496, height: 496, seed: 7 }), `${lookName} ${hero}`);
   ref = fs.readFileSync(f);
 }
 let bad = 0;

@@ -14,6 +14,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import time
@@ -27,29 +28,48 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import BUILD, ROOT, load_config, log, read_json
 
 OUT = ROOT / "web" / "data" / "art"
+LOOKS = ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json"
+FRAME = "Main subject large and well lit in the middle of a tall vertical frame. No text, no letters, no numbers, no watermark."
 WIDTH, HEIGHT = 752, 1328  # 9:16, just under one megapixel, the billing unit
 
 
 def jobs(script: dict, cfg: dict) -> list[tuple[str, str]]:
     """[(file stem, full prompt)] for every picture in the script."""
-    look = " ".join(str(cfg["art"]["look"]).split())
+    looks = read_json(LOOKS)
+    look = f"{looks.get(cfg['art']['look']) or looks['anime-film']} {FRAME}"
+    hero = str(script.get("hero") or "").strip().rstrip(".")
     per = int(cfg["art"]["per_beat"])
     out = []
     for i, beat in enumerate(script["beats"]):
         for j, scene in enumerate((beat.get("art") or [])[:per]):
-            out.append((f"b{i}_{j}", f"{str(scene).strip().rstrip('.')}. {look}"))
+            who = f" {hero}." if in_scene(hero, scene) else ""
+            out.append((f"b{i}_{j}", f"{str(scene).strip().rstrip('.')}.{who} {look}"))
+    if hero:
+        out.append(("hero", f"{hero}. Waist-up portrait, facing the viewer, plain softly lit background. {look}"))
     return out
+
+
+def in_scene(hero: str, scene: str) -> bool:
+    """True if the scene names the hero (the first word of their description)."""
+    name = re.split(r"[ ,]", hero)[0] if hero else ""
+    return bool(name) and re.search(rf"\b{re.escape(name)}\b", str(scene), re.I) is not None
 
 
 def multipart(fields: dict) -> tuple[bytes, str]:
     mark = uuid.uuid4().hex
-    body = "".join(f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
-                   for k, v in fields.items()) + f"--{mark}--\r\n"
-    return body.encode("utf-8"), f"multipart/form-data; boundary={mark}"
+    body = b""
+    for k, v in fields.items():
+        extra = '; filename="hero.jpg"\r\nContent-Type: image/jpeg' if isinstance(v, bytes) else ""
+        body += f'--{mark}\r\nContent-Disposition: form-data; name="{k}"{extra}\r\n\r\n'.encode()
+        body += (v if isinstance(v, bytes) else str(v).encode("utf-8")) + b"\r\n"
+    return body + f"--{mark}--\r\n".encode(), f"multipart/form-data; boundary={mark}"
 
 
-def paint(prompt: str, seed: int, model: str) -> bytes:
-    body, ctype = multipart({"prompt": prompt, "width": WIDTH, "height": HEIGHT, "seed": seed})
+def paint(prompt: str, seed: int, model: str, ref: bytes | None = None, size=(WIDTH, HEIGHT)) -> bytes:
+    fields = {"prompt": prompt, "width": size[0], "height": size[1], "seed": seed}
+    if ref:
+        fields |= {"prompt": f"The same person as in image 0, in a new scene: {prompt}", "input_image_0": ref}
+    body, ctype = multipart(fields)
     req = urllib.request.Request(
         f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID'].strip()}/ai/run/{model}",
         data=body,
@@ -75,11 +95,17 @@ def main() -> None:
     # One seed per topic keeps the pictures of a video related.
     seed = zlib.crc32(str(script.get("topic", "")).encode()) % 1_000_000
 
+    hero = str(script.get("hero") or "")
+    ref: bytes | None = None
+
     def one(job: tuple[str, str]) -> bool:
         name, prompt = job
+        portrait = name == "hero"
+        use = ref if not portrait and in_scene(hero, prompt) else None
+        size = (496, 496) if portrait else (WIDTH, HEIGHT)  # references must stay under 512x512
         for attempt in range(3):
             try:
-                (OUT / f"{name}.jpg").write_bytes(paint(prompt, seed + attempt, cfg["art"]["model"]))
+                (OUT / f"{name}.jpg").write_bytes(paint(prompt, seed + attempt, cfg["art"]["model"], use, size))
                 return True
             except urllib.error.HTTPError as exc:
                 log(f"  {name}: HTTP {exc.code} {exc.read()[:200]!r}")
@@ -90,6 +116,10 @@ def main() -> None:
             time.sleep(3 * (attempt + 1))
         return False
 
+    # The hero's portrait comes first: it keeps their face and clothes the same in every scene.
+    if todo and todo[-1][0] == "hero":
+        if one(todo.pop()):
+            ref = (OUT / "hero.jpg").read_bytes()
     with ThreadPoolExecutor(3) as pool:
         done = sum(pool.map(one, todo))
     log(f"painted {done}/{len(todo)} pictures")
