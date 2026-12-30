@@ -32,7 +32,9 @@ no video editor, no timeline file, no npm dependencies.
 | **Backdrop** | two colour blooms orbiting on slow mutually-prime cycles, three parallax bokeh layers rising at different speeds, animated film grain, vignette |
 | **Camera** | hard punch-in on every cut that settles over 0.42 s, plus a slow push across the whole beat and a gentle sway — the frame is never static |
 | **Headline** | the beat's 2-5 word overlay, words dropping in on a damped spring with a stagger, then an accent rule wiping out underneath |
-| **Scene** | one of ten animated scenes per beat (below), chosen from the beat's content |
+| **Pictures** | two painted pictures per beat from Cloudflare's free plan (`scripts/art.py`), with slow camera moves and drifting dust |
+| **Scene** | the fallback when a beat has no pictures: one of ten animated scenes, chosen from the beat's content |
+| **Music** | a quiet original bed composed for each topic (`scripts/music.py`), lowered under the voice |
 | **Captions** | 2-3 word chunks, and the word **being spoken right now** turns accent-coloured and scales up — driven by Whisper's word timings |
 | **Cuts** | a white flash on each beat change, fade from and to black at the ends |
 

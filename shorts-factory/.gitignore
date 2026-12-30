@@ -10,3 +10,4 @@ token.json
 web/data/*.json
 web/data/*.wav
 voices/
+web/data/art/

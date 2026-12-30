@@ -29,6 +29,7 @@ def main() -> None:
 
     DATA.mkdir(parents=True, exist_ok=True)
 
+    art = DATA / "art"
     lines = []
     for beat in timings["beats"]:
         i = beat["index"]
@@ -40,6 +41,7 @@ def main() -> None:
             "visual": (beat.get("visual") or src.get("visual") or "").strip(),
             "start": float(beat["start"]),
             "end": float(beat["end"]),
+            "art": sorted(p.name for p in art.glob(f"b{i}_*.jpg")),
         })
 
     style = str(cfg["video"].get("style") or "auto").strip().lower()

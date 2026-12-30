@@ -2,7 +2,7 @@
 
 `.github/workflows/faceless-short.yml` generates **two** vertical Shorts with the vendored
 [`faceless-shorts`](../.opencode/skills/faceless-shorts/SKILL.md) skill, then uploads both to YouTube by
-default. It runs **4 times/day** on a schedule and can also be started manually (`workflow_dispatch`);
+default. It runs **once a day** on a schedule and can also be started manually (`workflow_dispatch`);
 it does not run on pushes.
 
 ## Which workflow is which
@@ -11,7 +11,7 @@ There are two workflows, and they produce very different videos.
 
 | | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Trigger | 4 scheduled runs/day + manual | 4 scheduled runs/day + manual |
+| Trigger | 1 scheduled run/day + manual | 1 scheduled run/day + manual |
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
@@ -30,9 +30,9 @@ uploads, processing checks, and the custom thumbnail step.
 4. Runs OpenCode non-interactively twice: once for the **fact short**, once for the **story short**.
    Each run builds its own project with the skill, does the visual QA pass, and renders its own MP4
    and thumbnail. With `topic: auto`, the fact run picks from live YouTube autocomplete suggestions for
-   fixed niche seeds (`why does`, `how does`, `science facts in english`, `body mysteries`,
-   `everyday physics`), filtered against politics/celebrity/sport/breaking-news terms and the last 40
-   published topic titles in `faceless-short/state/used_topics.json`; the story run follows the fact
+   fixed niche seeds (`how to survive`, `what if you get stuck in`, `what if you fall into`,
+   `how to escape`), filtered against politics/celebrity/sport/breaking-news terms and up to 500
+   published topic titles in `faceless-short/state/used_topics.json`; the story run avoids the fact
    title. Signals are query phrases, not evidence — the script still requires well-established, checkable
    facts only. With any other `topic` value, both runs use that topic and demand/ledger prompts are skipped.
 5. Collects both MP4s, both thumbnails, both scripts, and both QA contact sheets.
@@ -61,8 +61,9 @@ collection step verifies it.
   non-silent audio, and a portrait JPEG thumbnail. A video shorter than 15 s means the script was too
   thin and the job fails instead of publishing a clip like that.
 
-Style choice drives both look and render time. The defaults `inside-out` (fact) and `stick-story`
-(story) are the 2D styles, so they render quickly on a hosted CPU runner. The 3D styles
+Style choice drives both look and render time. The defaults are `stick-story` (fact) and `painted-story` (story).
+`painted-story` uses pictures from Cloudflare's free plan (`CF_ACCOUNT_ID` and `CF_API_TOKEN` secrets, see the main
+README); if they are missing or the day's allowance is used up, the run switches to `stick-story`. These are 2D styles, so they render quickly on a hosted CPU runner. The 3D styles
 (`deep-dive`, `night-file`, `tall-tale`) match a high-end local render but need software rendering:
 in the first measured run, a 37 s `deep-dive` fact short took about 70 minutes and a 40 s
 `stick-story` took about 29 minutes. The two-video run can therefore take well over an hour even
@@ -112,7 +113,7 @@ OpenCode Go models and all $0 OpenCode free models from the current catalog. Pri
   `longcat-2.5`, `kimi-k3`, `kimi-k3.1-pro`, `grok-4.7`, `step-5`, `gemini-4-argon`, and
   `muse-ember-1.1`. `gemini-4-argon` is by far the most expensive at $4/$20.
 
-Scheduled and chained runs use only free models: `opencode/deepseek-v4.1-flash-free` for both workflows,
+Scheduled runs use only free models: `opencode/deepseek-v4.1-flash-free` for both workflows,
 with rotation through other free OpenCode models when a run fails transiently. Manual runs can pick any
 listed model. Free offers are
 limited-time; if an ID leaves your catalog, the faceless-short preflight fails and lists what is
@@ -199,32 +200,18 @@ individual generation/upload steps. Fork pull requests never receive these secre
 Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
 dialog is unchanged and still lets you pick any input.
 
-- `shorts-factory.yml`: 4 runs/day at `00:00, 06:00, 12:00, 18:00 UTC`. Uses `topic: auto`, `style: auto`,
-  `model: opencode/deepseek-v4.1-flash-free`, voice `piper:en_US-ryan-high`, `fps: 30`, and **public** upload.
-  Topic selection is demand-fed: the script prompt receives Google Trends India RSS titles and YouTube
-  autocomplete suggestions (fail-soft if either fetch fails), a recurring-series list from
-  `shorts-factory/config.yaml`, the last 40 used topics to avoid, a first-beat hook rule, a
-  curiosity-gap title rule, and packaging rules (title ≤60 chars, a concrete number/name/date when true,
-  thumbnail text ≤3 words and never repeating the title). Titles over 60 chars and repeated thumbnail
-  text are rejected and regenerated.
-- `faceless-short.yml`: 4 runs/day at `03:30, 09:30, 15:30, 21:30 UTC`. Uses `topic: auto`,
-  `fact_style: inside-out`, `story_style: stick-story`, `model: opencode/deepseek-v4.1-flash-free`, and
-  **public** upload. Each run makes two shorts, so this yields up to 8 shorts/day. Manual runs keep
-  whatever visibility/model you pick in the dialog.
+- `shorts-factory.yml`: once a day at `15:37 UTC`. Free model, voice `kokoro:af_heart`, 30 fps, **public** upload.
+  The niche, series and search seeds are in `shorts-factory/config.yaml`.
+- `faceless-short.yml`: once a day at `03:37 UTC`. Makes two videos: a survival explainer (`stick-story`) and a
+  separate survival story (`painted-story`), both **public**.
+- Both read every earlier title in the two `state/used_topics.json` files, so topics do not repeat.
 
 Weekly views review (manual — Studio data is not accessible from CI): export impressions, CTR,
 average view duration, and returning-vs-new viewers per video, note the top 3 and bottom 3 topics,
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together the two workflows produce up to **12 videos/day** (the safe state: 4 factory + 8 faceless).
-
-When either workflow finishes successfully, a final step counts all runs created since UTC midnight
-(Shorts factory = 1 video, faceless Shorts = 2) and, while the total is **below 12**, dispatches the
-other workflow with the same fixed settings above. Starting either workflow manually therefore starts
-a chain that alternates between the two until the daily cap is reached. Scheduled runs obey the same
-cap, so cron and chaining together never exceed 12 videos/day. Both workflows need `actions: write`
-permission for the dispatch.
+Together they publish **3 videos a day**. There is no automatic catch-up run for a missed slot; start one by hand.
 
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.
 

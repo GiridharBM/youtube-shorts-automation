@@ -123,6 +123,37 @@ def normalize(text: str) -> str:
     return re.sub(r"[^a-z0-9 ]+", " ", text.lower()).strip()
 
 
+_FILLER = set("""a an and are as at be but by can cant cannot could did do does dont for from get gets has have hidden how if in into
+ is isnt it its just like make makes more much never no not of off on one only or our out real reason really secret shorts so still
+ than that the their them then there these they thing this to too two until up was wasnt were what when where which who why will with
+ wont work works you your yours yourself trick ways sound sounds science fact body did know day days hour hours minute minutes
+ night time every never one two three four five six seven eight nine ten""".split())
+
+
+def subject(text: str) -> set:
+    """The words that say what a title is about, with endings trimmed, so a
+    reworded title for the same idea still matches."""
+    out = set()
+    for w in normalize(re.sub(r"['\u2019]", "", text)).split():
+        if w in _FILLER or w.isdigit() or len(w) < 3:
+            continue
+        for end in ("ing", "ies", "led", "les", "ed", "es", "le", "s", "e", "y"):
+            if w.endswith(end) and len(w) - len(end) >= 3:
+                w = w[:-len(end)]
+                break
+        out.add({"prun": "wrinkl", "pruney": "wrinkl", "wrink": "wrinkl", "fingertip": "finger"}.get(w, w))
+    return out
+
+
+def same_topic(a: str, b: str) -> bool:
+    x, y = subject(a), subject(b)
+    shared = x & y
+    if not shared:
+        return False
+    small = min(len(x), len(y))
+    return len(shared) >= 2 and len(shared) / small >= 0.5 or small <= 2 and len(shared) == small
+
+
 def token_set(text: str) -> set:
     stop = {"the", "a", "an", "of", "and", "is", "are", "to", "in", "on", "for",
             "why", "how", "what", "that", "this", "it", "its", "your", "you"}

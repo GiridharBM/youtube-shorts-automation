@@ -6,6 +6,7 @@ import { T, loadTiming } from './core/timing.js';
 import { buildCaptions, drawCaption, captionList } from './core/captions.js';
 import { backdrop, headline, kicker, progress } from './core/kit.js';
 import { sceneFor } from './scenes.js';
+import { loadPictures, planPictures, pictures } from './core/pictures.js';
 
 const cv = document.getElementById('cv');
 setCtx(cv.getContext('2d', { alpha: false }));
@@ -24,6 +25,11 @@ function draw(t) {
   while (i > 0 && S[i].at > t) i--;
   const sh = S[i], d = sh.end - sh.at, lt = t - sh.at;
 
+  if (sh.pics) {
+    // Painted beat: the pictures carry it. Only the opening gets the big words.
+    pictures(sh, t);
+    if (i === 0) headline(sh.line.overlay, lt, Math.min(d, 2.4));
+  } else {
   backdrop(t, i);
 
   // Camera: a hard punch-in on the cut that settles, plus a slow push across
@@ -41,9 +47,10 @@ function draw(t) {
   kicker(sh.line.visual, lt, d);
 
   ctx.restore();
+  }
 
   // Cut flash.
-  if (i > 0 && lt < 0.14) {
+  if (!sh.pics && i > 0 && lt < 0.14) {
     ctx.fillStyle = C.white;
     ctx.globalAlpha = 0.40 * (1 - lt / 0.14);
     ctx.fillRect(0, 0, W, H);
@@ -68,6 +75,7 @@ function draw(t) {
 
     await loadTiming();
     buildCaptions();
+    await loadPictures(T.lines);
 
     const seed = hash(String(T.lines.map((l) => l.text).join('|')).slice(0, 120));
     // `style` comes from the workflow input; "auto" hashes the topic instead,
@@ -85,13 +93,20 @@ function draw(t) {
       };
     });
 
+    let n0 = 0;
+    for (const sh of OP._shots) {
+      if (!sh.line.art.length) continue;
+      planPictures(sh, T.words.filter((w) => w.line === sh.line.i), n0);
+      n0 += sh.pics.length;
+    }
+
     OP.duration = () => T.dur;
     OP.theme = () => theme.name;
     OP.draw = draw;
     OP.frame = (t, q = 0.93) => { draw(t); return cv.toDataURL('image/jpeg', q); };
     OP.shots = () => OP._shots.map((s) => ({
       id: s.id, at: +s.at.toFixed(2), end: +s.end.toFixed(2),
-      scene: s.scene.fn.name, note: s.line.overlay || '',
+      scene: s.pics ? `${s.pics.length} art` : s.scene.fn.name, note: s.line.overlay || '',
     }));
     OP.captions = () => captionList().map((c) => ({
       s: +c.s.toFixed(2), e: +c.e.toFixed(2), text: c.words.map((w) => w.txt).join(' '),

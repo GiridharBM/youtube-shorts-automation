@@ -9,6 +9,7 @@ Backends
   edge   - Microsoft Edge neural voices via edge-tts. Free, no API key,
            ~400 voices, by far the best quality you can get for nothing.
   piper  - fully offline ONNX model. Slightly more robotic but zero network.
+  kokoro - fully offline too, and much more natural. The default.
 
 Output: build/voice.wav, build/timings.json
 """
@@ -113,6 +114,34 @@ def say_piper(text: str, out_wav: pathlib.Path, cfg: dict) -> None:
         die("piper failed to synthesise")
 
 
+KOKORO_HOST = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+_kokoro = None
+
+
+def say_kokoro(text: str, out_wav: pathlib.Path, cfg: dict) -> None:
+    """Synthesise locally with Kokoro-82M (Apache-2.0)."""
+    global _kokoro
+    import soundfile
+    from kokoro_onnx import Kokoro
+
+    if _kokoro is None:
+        shared = pathlib.Path.home() / ".faceless-shorts" / "kokoro"  # the other workflow's copy
+        home = shared if shared.exists() else ROOT / "voices"
+        home.mkdir(parents=True, exist_ok=True)
+        files = [home / "kokoro-v1.0.onnx", home / "voices-v1.0.bin"]
+        for f in files:
+            if not f.exists() or f.stat().st_size < 1_000_000:
+                log(f"fetching {f.name} (one time, then cached)")
+                part = f.with_suffix(".part")
+                run(["curl", "-sSL", "--fail", "--retry", "3", "-o", str(part), f"{KOKORO_HOST}/{f.name}"])
+                part.replace(f)
+        _kokoro = Kokoro(str(files[0]), str(files[1]))
+    voice = str(cfg["voice"]["kokoro_voice"])
+    samples, rate = _kokoro.create(text, voice=voice, speed=float(cfg["voice"]["kokoro_speed"]),
+                                   lang="en-gb" if voice.startswith("b") else "en-us")
+    soundfile.write(str(out_wav), samples, rate)
+
+
 def to_wav(src: pathlib.Path, dst: pathlib.Path) -> None:
     run(["ffmpeg", "-y", "-v", "error", "-i", str(src),
          "-ac", "1", "-ar", str(SR),
@@ -146,13 +175,13 @@ def main() -> None:
     if select:
         head, _, name = select.partition(":")
         head = head.lower().strip()
-        if head in ("piper", "edge") and name.strip():
+        if head in ("piper", "edge", "kokoro") and name.strip():
             cfg["voice"]["backend"] = head
-            key = "piper_voice" if head == "piper" else "name"
+            key = "name" if head == "edge" else f"{head}_voice"
             cfg["voice"][key] = name.strip()
     backend = str(cfg["voice"]["backend"]).lower()
     log(f"voice backend={backend} "
-        f"voice={cfg['voice']['piper_voice'] if backend == 'piper' else cfg['voice']['name']}")
+        f"voice={cfg['voice']['name' if backend == 'edge' else backend + '_voice']}")
     gap_ms = int(cfg["voice"]["gap_ms"])
     silence(work / "gap.wav", gap_ms)
 
@@ -175,8 +204,11 @@ def main() -> None:
         elif backend == "piper":
             raw = raw.with_suffix(".wav")
             say_piper(text, raw, cfg)
+        elif backend == "kokoro":
+            raw = raw.with_suffix(".wav")
+            say_kokoro(text, raw, cfg)
         else:
-            die(f"unknown voice.backend {backend!r} (use edge or piper)")
+            die(f"unknown voice.backend {backend!r} (use kokoro, piper or edge)")
         to_wav(raw, clean)
 
         dur = ffprobe_duration(clean)

@@ -1,0 +1,67 @@
+{
+ "duration": 31.198,
+ "voice": "af_heart",
+ "speed": 0.98,
+ "lines": [
+  {
+   "i": 0,
+   "text": "Every night for forty years, Mara lit the lamp on Gull Rock.",
+   "start": 0.4,
+   "end": 4.005
+  },
+  {
+   "i": 1,
+   "text": "And every night, one tiny light far out at sea",
+   "start": 4.345,
+   "end": 6.938
+  },
+  {
+   "i": 2,
+   "text": "blinked back twice.",
+   "start": 6.938,
+   "end": 8.061
+  },
+  {
+   "i": 3,
+   "text": "She never found out who it was.",
+   "start": 8.401,
+   "end": 9.935
+  },
+  {
+   "i": 4,
+   "text": "Then one winter, the light at sea went dark.",
+   "start": 10.275,
+   "end": 12.684
+  },
+  {
+   "i": 5,
+   "text": "So Mara did something she had never done. She left the lamp burning, and rowed.",
+   "start": 13.024,
+   "end": 17.38
+  },
+  {
+   "i": 6,
+   "text": "Out past the rocks, she found a second lighthouse,",
+   "start": 17.72,
+   "end": 20.47
+  },
+  {
+   "i": 7,
+   "text": "and an old man, too sick to climb the stairs.",
+   "start": 20.57,
+   "end": 23.187
+  },
+  {
+   "i": 8,
+   "text": "He had been blinking at her for forty years, just to say, you are not alone.",
+   "start": 23.527,
+   "end": 27.546
+  },
+  {
+   "i": 9,
+   "text": "That night, both lamps were lit.",
+   "start": 27.886,
+   "end": 29.458
+  }
+ ]
+}

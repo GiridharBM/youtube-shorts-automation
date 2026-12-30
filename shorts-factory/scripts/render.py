@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (BUILD, ROOT, die, ffprobe_duration, load_config, log,
                     read_json, run)
+import music as score
 
 
 def main() -> None:
@@ -36,7 +37,13 @@ def main() -> None:
     cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(visual), "-i", str(voice)]
 
     music = (cfg["video"].get("music") or "").strip()
-    music_path = ROOT / "assets" / "music" / music if music else None
+    if music == "auto":
+        music_path = BUILD / "bed.wav"
+        script = read_json(BUILD / "script.json") or {}
+        score.write(music_path, total, str(script.get("topic", "")),
+                    [b["start"] for b in timings.get("beats", [])[1:]])
+    else:
+        music_path = ROOT / "assets" / "music" / music if music else None
     has_music = bool(music) and music_path.exists()
     if music and not has_music:
         log(f"WARNING: video.music={music!r} not in assets/music — skipping bed")
@@ -47,8 +54,11 @@ def main() -> None:
         db = float(cfg["video"]["music_db"])
         chain = (
             f"[2:a]volume={db}dB,afade=t=in:st=0:d=1.2,"
-            f"afade=t=out:st={max(0.0, total - 1.4):.3f}:d=1.4[bed];"
-            "[1:a][bed]amix=inputs=2:duration=first:dropout_transition=0,"
+            f"afade=t=out:st={max(0.0, total - 1.4):.3f}:d=1.4[raw];"
+            # Voice up front: the bed dips whenever someone is speaking.
+            "[1:a]aresample=48000,asplit[v][key];"
+            "[raw][key]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=350[bed];"
+            "[v][bed]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
             "loudnorm=I=-14:TP=-1.0:LRA=11[a]"
         )
     else:

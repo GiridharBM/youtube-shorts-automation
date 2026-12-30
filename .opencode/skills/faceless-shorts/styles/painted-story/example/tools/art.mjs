@@ -1,0 +1,83 @@
+// Paints the pictures for script.json with Cloudflare's free Workers AI plan (FLUX.2 klein). No npm packages.
+//
+//   node tools/art.mjs             paint what is missing or was reworded (safe to repeat)
+//   node tools/art.mjs --redo 3,5  repaint those lines, after changing their "art" or "seed"
+//   node tools/art.mjs --test      exit 0 if the picture service answers (paints one small picture)
+//   node tools/art.mjs --list      print the full prompts, paint nothing
+//
+// "hero" in script.json is painted once and used as a reference, so the main character keeps the same face and clothes.
+// Needs CF_ACCOUNT_ID and CF_API_TOKEN (permission: Workers AI, Read). The free plan covers about 95 pictures a day.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'data/art');
+const LOOK = 'Semi-realistic modern anime feature film still, soft painterly digital painting with visible brushwork and delicate line work, natural human proportions, '
+  + 'cinematic lighting with one warm light source against deep blue-teal shadow, rich atmosphere, main subject large in the upper half of a tall vertical frame, lower third calm and dark. No text, no letters, no watermark.';
+const MODEL = '@cf/black-forest-labs/flux-2-klein-4b', MAX = 8;
+const { CF_ACCOUNT_ID: ID, CF_API_TOKEN: KEY } = process.env;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function paint(prompt, { width = 752, height = 1328, seed = 1, ref } = {}) {
+  let last;
+  for (let k = 0; k < 3; k++) {
+    const form = new FormData();
+    for (const [a, b] of Object.entries({ prompt, width, height, seed: seed + k })) form.append(a, String(b));
+    if (ref) form.append('input_image_0', new Blob([ref], { type: 'image/jpeg' }), 'hero.jpg');
+    try {
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ID.trim()}/ai/run/${MODEL}`,
+        { method: 'POST', headers: { Authorization: `Bearer ${KEY.trim()}` }, body: form, signal: AbortSignal.timeout(120000) });
+      const text = await r.text();
+      if (!r.ok) { last = `HTTP ${r.status} ${text.slice(0, 200)}`; if ([401, 403, 404].includes(r.status)) break; }
+      else {
+        const d = JSON.parse(text), img = Buffer.from((d.result || d).image || '', 'base64');
+        if (img.length > 5000) return img;
+        last = 'empty picture';
+      }
+    } catch (e) { last = String(e.message || e); }
+    await sleep(3000 * (k + 1));
+  }
+  throw new Error(last);
+}
+
+const args = process.argv.slice(2);
+if (!args.includes('--list') && !(ID && KEY)) { console.error('CF_ACCOUNT_ID / CF_API_TOKEN not set'); process.exit(1); }
+if (args.includes('--test')) {
+  try { await paint('a small lantern on a table', { width: 256, height: 256 }); console.log('PICTURES OK'); }
+  catch (e) { console.error('pictures unavailable: ' + e.message); process.exitCode = 1; }
+} else await main();
+
+async function main() {
+const script = JSON.parse(fs.readFileSync(path.join(ROOT, 'script.json'), 'utf8')), hero = (script.hero || '').trim();
+const name = hero.split(/[ ,]/)[0], inShot = (s) => name && new RegExp(`\\b${name.replace(/\W/g, '')}\\b`, 'i').test(s);
+const jobs = script.lines.map((l, i) => ({ i, l })).filter(({ l }) => l.art);
+if (jobs.length > MAX) { console.error(`${jobs.length} pictures planned; keep it to ${MAX} so the free daily allowance lasts`); process.exitCode = 1; return; }
+const prompt = ({ l }) => `${l.art.trim().replace(/\.$/, '')}.${inShot(l.art) ? ` ${hero}.` : ''} ${LOOK}`;
+if (args.includes('--list')) { for (const j of jobs) console.log(`line_${String(j.i).padStart(2, '0')}\t${prompt(j)}`); return; }
+
+fs.mkdirSync(OUT, { recursive: true });
+// Which description each picture was painted from. A picture whose description changed (or that came with the example
+// this project was copied from) is thrown away and painted again.
+const LOG = path.join(OUT, 'prompts.json'), log = fs.existsSync(LOG) ? JSON.parse(fs.readFileSync(LOG, 'utf8')) : {};
+const fresh = (f, text) => { const k = path.basename(f); if (fs.existsSync(f) && log[k] === text) return true; fs.rmSync(f, { force: true }); return false; };
+const save = (f, img, text) => { fs.writeFileSync(f, img); log[path.basename(f)] = text; fs.writeFileSync(LOG, JSON.stringify(log, null, 1)); };
+const redo = args.includes('--redo') ? args[args.indexOf('--redo') + 1].split(',').map(Number) : [];
+let ref;
+if (hero && jobs.some((j) => inShot(j.l.art))) {
+  const f = path.join(OUT, 'hero.jpg');
+  if (!fresh(f, hero)) save(f, await paint(`${hero}. Waist-up portrait, facing the viewer, plain dark teal background. ${LOOK}`, { width: 496, height: 496, seed: 7 }), hero);
+  ref = fs.readFileSync(f);
+}
+let bad = 0;
+for (const j of jobs) {
+  const f = path.join(OUT, `line_${String(j.i).padStart(2, '0')}.jpg`);
+  if (!redo.includes(j.i) && fresh(f, prompt(j))) continue;
+  const useRef = ref && inShot(j.l.art);
+  try {
+    save(f, await paint(useRef ? `The same person as in image 0, in a new scene: ${prompt(j)}` : prompt(j), { seed: j.l.seed || 100 + j.i, ref: useRef ? ref : undefined }), prompt(j));
+    console.log('painted', path.basename(f));
+  } catch (e) { bad++; console.error(`${path.basename(f)}: ${e.message}`); }
+}
+console.log(bad ? `ART FAILED for ${bad}` : 'ART OK');
+process.exitCode = bad ? 1 : 0;   // not process.exit(): on Windows that can crash while a connection closes
+}

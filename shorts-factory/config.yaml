@@ -6,14 +6,18 @@
 channel:
   # The niche. opencode picks each day's topic *inside* this niche, so the
   # channel stays coherent instead of being random trivia.
-  niche: "surprising science facts that explain everyday things"
+  niche: "what if you were trapped? Surviving one specific dangerous place or natural hazard"
   audience: "curious 18-34 year olds scrolling on a phone"
-  tone: "fast, concrete, a little bit awed; no fluff, no 'welcome back'"
+  tone: "calm, concrete, tense; short sentences that put the viewer there; no fluff, no 'welcome back'"
   language: "en"
-  # One recurring series keeps the channel recognizable. Autocomplete shows the
-  # strongest demand for body-mystery questions ("why does eye twitch", etc.).
+  # Survival shorts were this channel's best format by far (median 408 views
+  # against 4 for the channel, checked 2026-12-30). Keep every video inside it.
   series:
-    - "Body Mysteries: why your body does strange everyday things"
+    - "What If You Were Trapped: one place, what goes wrong, what to do first"
+    - "The Mistake That Kills: the instinct that makes a danger worse, and what works"
+    - "How Long Would You Last: a countdown through one harsh place"
+  # YouTube autocomplete is asked for these, to see what people search for.
+  seeds: ["how to survive in the", "what if you get stuck in", "what to do if you are trapped in", "what if you fall into"]
 
 script:
   beats: 6              # number of visual slides / narration chunks
@@ -34,9 +38,12 @@ voice:
   #                  limits and no outages. This is the default for a reason:
   #                  edge-tts broke mid-build during development.
   #   edge:<voice>   Microsoft's neural voices. Better, when they work.
-  select: "piper:en_US-ryan-high"
+  #   kokoro:<voice> also local, and the most natural of the three.
+  select: "kokoro:af_heart"
 
-  backend: "piper"
+  backend: "kokoro"
+  kokoro_voice: "af_heart"         # am_michael, bm_george and bf_emma also narrate well
+  kokoro_speed: 1.05
   piper_voice: "en_US-ryan-high"   # fetched into voices/ on first use
   name: "en-US-AndrewMultilingualNeural"   # used when backend is edge
   rate: "+8%"
@@ -44,6 +51,17 @@ voice:
   gap_ms: 170
   attempts: 6
   pace_s: 0.8
+
+art:
+  # Pictures come from Cloudflare's free Workers AI plan (scripts/art.py).
+  model: "@cf/black-forest-labs/flux-2-klein-4b"
+  per_beat: 2                  # 6 beats x 2 = 12 pictures; the free plan covers ~95 a day
+  look: >-
+    Semi-realistic modern anime feature film still, soft painterly digital
+    painting with visible brushwork and delicate line work, natural
+    proportions, cinematic lighting with one warm light source against deep
+    teal shadow, rich atmosphere, main subject large in the upper half
+    of a tall vertical frame, lower third calm and dark. No text, no letters, no numbers, no watermark.
 
 captions:
   # Captions are drawn on the canvas (web/src/core/captions.js), not burned in
@@ -63,8 +81,9 @@ video:
   crf: 20
   # Set to a file in assets/music/ to add a bed. Leave blank for none.
   # Use only music you actually hold the rights to.
-  music: ""
-  music_db: -26
+  # "auto" composes a quiet original bed for each topic (scripts/music.py).
+  music: "auto"
+  music_db: -13
 
 youtube:
   category_id: "27"            # 27=Education, 24=Entertainment, 28=Sci&Tech

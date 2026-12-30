@@ -1,0 +1,23 @@
+{
+  "title": "The Lighthouse Answered Back",
+  "voice": "af_heart",
+  "speed": 0.98,
+  "lead": 0.4,
+  "outro": 1.4,
+  "gap": 0.34,
+  "music": "tension",
+  "hero": "Mara, an elderly grandmother of seventy with short white hair, a deeply wrinkled kind face and a long mustard yellow raincoat",
+  "sources": [],
+  "lines": [
+    { "text": "Every night for forty years, Mara lit the lamp on Gull Rock.", "caps": "Every *night | for forty *years, | Mara *lit the lamp | on *Gull Rock.", "art": "Mara stands inside the glass lantern room of a lighthouse at dusk, lifting a small flame toward the huge brass lamp, stormy purple sea far below", "move": "in", "fx": "embers", "sound": "sparkle" },
+    { "text": "And every night, one tiny light far out at sea", "caps": "one *tiny light | far out at *sea", "art": "wide view of a vast dark sea at night with one tiny warm golden light glowing on the far horizon, seen from a high cliff", "move": "in", "fx": "rain", "sound": "whoosh" },
+    { "text": "blinked back twice.", "caps": "*blinked | back *twice.", "sound": "tock" },
+    { "text": "She never found out who it was.", "caps": "She *never | found *out | who it *was." },
+    { "text": "Then one winter, the light at sea went dark.", "caps": "Then one *winter, | the light went *dark.", "art": "a wide pitch-black winter ocean under thick unbroken storm clouds, heavy snow falling on the waves, cold bleak blue-grey tones", "move": "out", "fx": "snow", "sound": "thud" },
+    { "text": "So Mara did something she had never done. She left the lamp burning, and rowed.", "caps": "So Mara did *something | she had *never done. | She *left | the lamp *burning, | and *rowed.", "art": "Mara rowing a small wooden boat through steep dark waves at night, a lantern at the bow, the lighthouse beam sweeping behind her", "move": "left", "fx": "rain", "sound": "slide" },
+    { "text": "Out past the rocks, she found a second lighthouse,", "caps": "Past the *rocks | a *second lighthouse,", "art": "an abandoned crumbling stone lighthouse on a lonely sea rock at night, broken lamp room, black windows, moonlight on snow-covered rocks, seen from the water below", "move": "up", "fx": "snow", "sound": "whoosh" },
+    { "text": "and an old man, too sick to climb the stairs.", "caps": "and an old *man, | too *sick | to *climb.", "art": "an old man with a white beard wrapped in blankets in an armchair at the foot of a spiral stone staircase, candlelight, tired gentle smile", "move": "in", "fx": "dust" },
+    { "text": "He had been blinking at her for forty years, just to say, you are not alone.", "caps": "for forty *years | just to *say, | you are not *alone.", "art": "two elderly friends sitting close together by a small fireplace, seen from behind, on the left a white-haired woman in a yellow raincoat, on the right a white-bearded man wrapped in a cream blanket", "move": "in", "fx": "embers", "sound": "heartbeat" },
+    { "text": "That night, both lamps were lit.", "caps": "That night, | *both lamps | were *lit.", "art": "wide view of two lighthouses on separate rocks at night, their golden beams crossing over a calm sea, stars breaking through the clouds", "move": "out", "fx": "embers", "sound": "sparkle" }
+  ]
+}

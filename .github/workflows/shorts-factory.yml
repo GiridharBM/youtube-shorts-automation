@@ -1,12 +1,11 @@
 name: Shorts factory (animated)
 
 on:
-  # Safe state: 4 runs/day at 00:00, 06:00, 12:00, 18:00 UTC (12 videos/day combined
-  # with faceless-short). Scheduled runs are free-model, public uploads; manual
-  # dispatch still takes every input from the UI.
-  # GitHub's scheduler can fire late or skip under load.
+  # One survival short a day at 15:37 UTC. With the two from faceless-short that is
+  # 3 videos a day. Scheduled runs are free-model, public uploads; manual dispatch
+  # still takes every input from the UI. GitHub's scheduler can fire late or skip.
   schedule:
-    - cron: "0 0,6,12,18 * * *"
+    - cron: "37 15 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -67,11 +66,15 @@ on:
           - opencode/nemotron-3.5-lightning-free
           - opencode/big-pickle
       voice:
-        description: Narration voice ("piper:" runs locally, "edge:" needs Microsoft)
+        description: Narration voice ("kokoro:" and "piper:" run locally, "edge:" needs Microsoft)
         required: true
-        default: piper:en_US-ryan-high
+        default: kokoro:af_heart
         type: choice
         options:
+          - kokoro:af_heart
+          - kokoro:am_michael
+          - kokoro:bm_george
+          - kokoro:bf_emma
           - piper:en_US-ryan-high
           - piper:en_US-lessac-high
           - piper:en_US-amy-medium
@@ -105,7 +108,6 @@ defaults:
 
 permissions:
   contents: write          # needed to commit the published-topics ledger
-  actions: write           # needed to dispatch the next short in the chain
 
 concurrency:
   group: shorts-factory
@@ -122,7 +124,7 @@ jobs:
       FORCE_TOPIC: ${{ github.event_name == 'schedule' && 'auto' || (inputs.topic != 'auto' && inputs.topic || '') }}
       VIDEO_STYLE: ${{ github.event_name == 'schedule' && 'auto' || (inputs.style || 'auto') }}
       OPENCODE_MODEL: ${{ github.event_name == 'schedule' && 'opencode/deepseek-v4.1-flash-free' || (inputs.model || '') }}
-      VOICE_SELECT: ${{ github.event_name == 'schedule' && 'piper:en_US-ryan-high' || (inputs.voice || 'piper:en_US-ryan-high') }}
+      VOICE_SELECT: ${{ github.event_name == 'schedule' && 'kokoro:af_heart' || (inputs.voice || 'kokoro:af_heart') }}
       YOUTUBE_PRIVACY: ${{ github.event_name == 'schedule' && 'public' || (inputs.youtube_visibility || 'private') }}
       FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
       VIDEO_FPS: ${{ github.event_name == 'schedule' && '30' || (inputs.fps || '30') }}
@@ -131,6 +133,9 @@ jobs:
       # opencode reads whichever of these your account uses. Unset secrets
       # arrive as empty strings, which is harmless.
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      # Free pictures (Cloudflare Workers AI). Without these the video uses drawn scenes.
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       # YouTube upload
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -173,11 +178,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Cache Piper voices
+      - name: Cache voices
         uses: actions/cache@v4
         with:
           path: voices
-          key: piper-${{ inputs.voice || 'piper:en_US-ryan-high' }}
+          key: voice-${{ inputs.voice || 'kokoro:af_heart' }}
 
       - name: Cache Whisper model weights
         uses: actions/cache@v4
@@ -214,6 +219,9 @@ jobs:
       - name: Word timings (Whisper)
         run: python scripts/words.py
 
+      - name: Paint the pictures (free plan)
+        run: python scripts/art.py
+
       - name: Stage for the renderer
         run: python scripts/stage.py
 
@@ -249,14 +257,17 @@ jobs:
 
       - name: Record the published topic
         if: steps.publish.outcome == 'success'
+        env:
+          TOPIC: ${{ steps.script.outputs.topic }}
         run: |
-          if git diff --quiet -- shorts-factory/state/used_topics.json; then
+          # Paths are relative to shorts-factory/, this job's working directory.
+          if git diff --quiet -- state/used_topics.json; then
             echo "ledger unchanged"; exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add shorts-factory/state/used_topics.json
-          git commit -m "chore: published ${{ steps.script.outputs.topic }}"
+          git add state/used_topics.json
+          git commit -m "chore: published $TOPIC"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
@@ -271,12 +282,3 @@ jobs:
             echo "a canvas error (see the \`check\` step), an expired YouTube"
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Chain the next short (daily cap 12 videos)
-        if: success()
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          NEXT_WORKFLOW: faceless-short.yml
-          VIDEO_CAP: '12'
-          NEXT_INPUTS: '{"topic":"auto","fact_style":"inside-out","story_style":"stick-story","model":"opencode/deepseek-v4.1-flash-free","upload_to_youtube":"true","youtube_visibility":"public","upload_from_artifact_id":""}'
-        run: python3 scripts/chain_next.py

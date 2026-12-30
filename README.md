@@ -1,11 +1,25 @@
 # YouTube Shorts automation
 
-Two workflows generate Shorts using OpenCode only — no separate image, video, or TTS API, no Copilot, and no fallback providers.
+Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
 
-- **Shorts factory (animated)** — one short per run. Scheduled 4 times/day with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
+- **Shorts factory (animated)** — one short per run. Scheduled once a day with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
 - **Generate faceless Shorts** — two skill-quality Shorts per run (one fact, one story), manual only. Uploads by default and always saves both MP4s and thumbnails as artifacts.
 
+Every video stays in one niche: **"What if you were trapped?"**, survival in one specific dangerous place.
+
 Both read the `OPENCODE_API_KEY` secret for OpenCode Go and the `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, and `YT_REFRESH_TOKEN` secrets for user-OAuth uploads. Scheduled model usage is $0; manual runs can select any listed OpenCode model.
+
+## Free pictures (Cloudflare Workers AI)
+
+Without this setup both workflows still run, with drawn scenes instead of painted pictures.
+
+1. Create a free Cloudflare account and stay on the **Workers Free** plan. It allows about 95 pictures a day and
+   refuses further requests instead of billing.
+2. In the dashboard, copy the **Account ID**, then create an API token whose only permission is **Workers AI: Read**.
+3. Add both under **Settings → Secrets and variables → Actions** as `CF_ACCOUNT_ID` and `CF_API_TOKEN`.
+
+The daily schedule (3 videos) uses about 22 pictures: 12 for Shorts factory and 10 for the painted story. If many extra
+manual runs use up the allowance, the rest of that day falls back to drawn scenes. It resets at 00:00 UTC.
 
 Run the local helper tests with `npm test`. Rendering additionally requires FFmpeg, `rsvg-convert`, Piper, and the configured voice model.
 
@@ -16,13 +30,13 @@ If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube O
 `.github/workflows/faceless-short.yml` is a separate workflow that generates **two** Shorts with the
 vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
 OpenCode Go: one factual explainer and one story. It always saves both MP4s and thumbnails as a workflow
-artifact and uploads them to YouTube by default. It runs 4 times/day (8 shorts/day) and can also be
+artifact and uploads them to YouTube by default. It runs once a day (2 shorts) and can also be
 triggered manually (set `upload_to_youtube` to `false` for a dry run).
 
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the
 title it wrote. Type a topic instead to pin both videos to it. A run with one 3D style and one 2D style
 takes roughly 1.5-2 hours on a hosted CPU runner; the 3D render is the slow part, not the model.
-Manual runs can choose any model in the dropdown; all scheduled and chained runs use the free
+Manual runs can choose any model in the dropdown; all scheduled runs use the free
 `opencode/deepseek-v4.1-flash-free` model (zero retention, no training).
 See [`docs/faceless-shorts-ci.md`](docs/faceless-shorts-ci.md) for the Go credential, YouTube OAuth
 setup, runner requirements, inputs, artifact locations, and both daily schedules.

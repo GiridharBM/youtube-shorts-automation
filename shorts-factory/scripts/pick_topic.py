@@ -23,11 +23,10 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (BUILD, STATE, die, load_config, log, read_json, strip_ansi,
-                    token_set, write_json)
+                    same_topic, token_set, write_json)
 
 FREE_FALLBACKS = [
     "opencode/deepseek-v4.1-flash-free",
@@ -50,8 +49,6 @@ SERIES (recurring formats — choose the one that fits best and make a new episo
 
 DEMAND SIGNALS (real searches happening now; prefer topics these point to, but only
 with claims you are certain are true — never treat a trend headline as a fact):
-Trending in India (Google Trends RSS):
-{trends_block}
 YouTube search suggestions:
 {suggestions_block}
 
@@ -59,9 +56,13 @@ Hard rules:
 - Do NOT reuse or rephrase any of these already-published topics (from both Shorts
   workflows):
 {used}
-- Vary the framing: do not make another "why does it hurt / burn / ache" symptom
-  episode. Favour surprising mechanisms, counterintuitive "what if" consequences,
-  and everyday physics the viewer can picture in the first second.
+- Put the viewer ("you") in one specific place with one specific danger. Show what
+  goes wrong first, the instinct that makes it worse, then what actually works.
+- Survival steps must match current official advice (Red Cross, Ready.gov, National
+  Weather Service, coast guard, park services). If you are not certain, leave it out.
+- Ignore search suggestions about games, films, songs, exams or relationships.
+- No illness or medicine topics, no crime, no weapons, no real disasters with real
+  victims, no gore, and nothing a viewer could copy to put themselves in danger.
 - Narration must total about {target_words} words across exactly {beats} beats.
 - Beat 1 is the hook: it must land in under 12 words and create an open loop.
   No greetings, no "in this video", no "welcome back", no channel name.
@@ -81,6 +82,13 @@ Hard rules:
   narration. It must be punchy and readable at a glance.
 - "visual" is a short noun phrase naming the concrete object/scene for that
   beat, used to pick artwork. No camera directions.
+- "art" is exactly {per_beat} picture descriptions for that beat, 12-25 words each. An
+  illustrator who cannot hear the narration paints them, so name the subject every
+  time and say what it is doing, where, and the light. One clear subject per
+  picture, a different view each time (wide, close-up, from below, inside).
+  Show the real thing, not a diagram. Describe only what is there: "no light"
+  paints a light, so write "a pitch-black room". Never ask for text, labels, numbers,
+  logos, split screens, gore, or a real person's likeness.
 
 Return ONE JSON object and nothing else. No markdown fence, no commentary.
 Schema:
@@ -92,7 +100,8 @@ Schema:
   "beats": [
     {{"text": "narration for this beat",
       "overlay": "BIG ON SCREEN TEXT",
-      "visual": "concrete scene or object"}}
+      "visual": "concrete scene or object",
+      "art": ["picture description", "second picture, different view"]}}
   ]
 }}
 """
@@ -104,28 +113,10 @@ def _fetch(url: str, timeout: int = 8) -> str:
         return resp.read().decode("utf-8", "replace")
 
 
-def fetch_trends(limit: int = 12) -> list[str]:
-    """Google Trends India RSS titles. Fail-soft: returns [] on any error."""
-    try:
-        root = ET.fromstring(_fetch("https://trends.google.com/trending/rss?geo=IN"))
-        titles = []
-        for item in root.iter("item"):
-            t = item.findtext("title")
-            if t and t.strip():
-                titles.append(t.strip())
-            if len(titles) >= limit:
-                break
-        log(f"trends: loaded {len(titles)} topics")
-        return titles
-    except Exception as exc:  # noqa: BLE001
-        log(f"trends fetch failed (continuing without signals): {exc}")
-        return []
-
-
 def fetch_suggestions(seeds: list[str]) -> list[str]:
     """YouTube autocomplete suggestions for a few seed queries. Fail-soft."""
     out: list[str] = []
-    for seed in seeds[:3]:
+    for seed in seeds[:4]:
         try:
             q = urllib.parse.quote(seed)
             raw = _fetch(f"https://suggestqueries.google.com/complete/search?client=firefox&q={q}", timeout=5)
@@ -223,6 +214,9 @@ def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
                 b["overlay"] = " ".join(str(b.get("text", "")).split()[:3]).upper()
             if not str(b.get("visual", "")).strip():
                 b["visual"] = data["topic"]
+            art = b.get("art")
+            art = [str(a).strip() for a in art if str(a).strip()] if isinstance(art, list) else []
+            b["art"] = art or [f"{b['visual']}, wide view", f"{b['visual']}, extreme close-up"]
 
     words = sum(len(str(b.get("text", "")).split()) for b in beats if isinstance(b, dict))
     if not (0.6 * cfg["script"]["target_words"] <= words <= 1.6 * cfg["script"]["target_words"]):
@@ -241,10 +235,8 @@ def validate(data: dict, cfg: dict, used: list[str]) -> list[str]:
         problems.append(f"thumbnail overlay repeats the title: {first_overlay!r}")
 
     # Reject anything that overlaps too much with what we already published.
-    new = token_set(data["topic"])
     for old in used:
-        prev = token_set(old)
-        if prev and new and len(new & prev) / len(new | prev) > 0.55:
+        if same_topic(data["topic"], old) or same_topic(title, old):
             problems.append(f"topic too close to published topic: {old!r}")
             break
     return problems
@@ -262,14 +254,12 @@ def main() -> None:
             for value in values:
                 if value and value not in used:
                     used.append(value)
-    recent = used[-40:]
+    recent = used[-500:]
 
     forced = (os.environ.get("FORCE_TOPIC") or "").strip()
     used_block = "\n".join(f"  - {t}" for t in recent) or "  - (nothing yet)"
     series_block = "\n".join(f"  - {s}" for s in cfg["channel"].get("series", [])) or "  - (general)"
-    trends = [] if forced else fetch_trends()
-    trends_block = "\n".join(f"  - {t}" for t in trends) or "  - (unavailable)"
-    suggestions = fetch_suggestions(trends[:3]) if trends else []
+    suggestions = [] if forced else fetch_suggestions(cfg["channel"]["seeds"])
     suggestions_block = "\n".join(f"  - {s}" for s in suggestions) or "  - (unavailable)"
     prompt = PROMPT.format(
         niche=forced or cfg["channel"]["niche"],
@@ -277,10 +267,10 @@ def main() -> None:
         tone=cfg["channel"]["tone"],
         language=cfg["channel"]["language"],
         series=series_block,
-        trends_block=trends_block,
         suggestions_block=suggestions_block,
         used=used_block,
         beats=cfg["script"]["beats"],
+        per_beat=cfg["art"]["per_beat"],
         target_words=cfg["script"]["target_words"],
         max_title=cfg["script"]["max_title_chars"],
     )
@@ -330,7 +320,7 @@ def main() -> None:
             "title": data["title"],
             "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         })
-        ledger["topics"] = ledger["topics"][-40:]
+        ledger["topics"] = ledger["topics"][-600:]
         write_json(STATE, ledger)
         log(f"topic: {data['topic']}")
         log(f"title: {data['title']}")
