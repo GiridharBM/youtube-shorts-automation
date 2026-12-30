@@ -2,7 +2,7 @@
 
 `.github/workflows/faceless-short.yml` generates **two** vertical Shorts with the vendored
 [`faceless-shorts`](../.opencode/skills/faceless-shorts/SKILL.md) skill, then uploads both to YouTube by
-default. It runs **once a day** on a schedule and can also be started manually (`workflow_dispatch`);
+default. It runs **twice a day** on a schedule and can also be started manually (`workflow_dispatch`);
 it does not run on pushes.
 
 ## Which workflow is which
@@ -11,7 +11,7 @@ There are two workflows, and they produce very different videos.
 
 | | `shorts-factory.yml` (animated) | `faceless-short.yml` (skill) |
 |---|---|---|
-| Trigger | 1 scheduled run/day + manual | 1 scheduled run/day + manual |
+| Trigger | 2 scheduled runs/day + chain + manual | 2 scheduled runs/day + chain + manual |
 | Renderer | `shorts-factory/` scripts: Piper TTS + headless Chrome canvas | the `faceless-shorts` skill: Kokoro + Whisper word timing + headless Chrome animation |
 | Videos per run | 1 | 2 (one fact explainer, one story), both 25-60 s |
 | Length | ~35-45 s | 90-110 spoken words, 10-12 cuts |
@@ -200,9 +200,9 @@ individual generation/upload steps. Fork pull requests never receive these secre
 Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
 dialog is unchanged and still lets you pick any input.
 
-- `shorts-factory.yml`: once a day at `15:37 UTC`. Free model, voice `kokoro:af_heart`, 30 fps, **public** upload.
+- `shorts-factory.yml`: `04:37` and `12:37 UTC`. Free model, voice `kokoro:af_heart`, 30 fps, **public** upload.
   The niche, series and search seeds are in `shorts-factory/config.yaml`.
-- `faceless-short.yml`: once a day at `03:37 UTC`. Makes two `painted-story` videos: a survival explainer and a
+- `faceless-short.yml`: `00:37` and `08:37 UTC`. Makes two `painted-story` videos: a survival explainer and a
   separate survival story, both **public**.
 - Both read every earlier title in the two `state/used_topics.json` files, so topics do not repeat.
 
@@ -211,7 +211,12 @@ average view duration, and returning-vs-new viewers per video, note the top 3 an
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together they publish **3 videos a day**. There is no automatic catch-up run for a missed slot; start one by hand.
+Together they publish up to **6 videos a day** (UTC). When an automatic run finishes and the day is behind plan, it starts
+the other workflow, so late or failed runs are made up. Rules, in `scripts/chain_next.py`:
+
+- The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 6 if unset.
+  Above 8 the free picture allowance runs out. An automatic run without pictures stops and publishes nothing.
+- Runs you start by hand always go ahead, are not counted, and do not continue the chain. They do use pictures.
 
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.
 

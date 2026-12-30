@@ -2,7 +2,7 @@
 
 Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
 
-- **Shorts factory (animated)** — one short per run. Scheduled once a day with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
+- **Shorts factory (animated)** — one short per run. Scheduled twice a day with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
 - **Generate faceless Shorts** — two skill-quality Shorts per run (one fact, one story), manual only. Uploads by default and always saves both MP4s and thumbnails as artifacts.
 
 Every video stays in one niche: **"What if you were trapped?"**, survival in one specific dangerous place.
@@ -18,8 +18,9 @@ Without this setup both workflows still run, with drawn scenes instead of painte
 2. In the dashboard, copy the **Account ID**, then create an API token with the **Workers AI: Read** and **Workers AI: Edit** permissions.
 3. Add both under **Settings → Secrets and variables → Actions** as `CF_ACCOUNT_ID` and `CF_API_TOKEN`.
 
-The daily schedule (3 videos) uses about 32 pictures: 13 for Shorts factory and 19 for the two painted stories. If many extra
-manual runs use up the allowance, the rest of that day falls back to drawn scenes. It resets at 00:00 UTC.
+A full day (6 videos, set by the `DAILY_VIDEOS` repository variable) uses about 66 pictures: 13 for each Shorts factory
+run and 20 for each Faceless Shorts run. If many extra
+manual runs use up the allowance, automatic runs publish nothing until it resets. It resets at 00:00 UTC.
 
 ### Picture styles
 
@@ -45,7 +46,7 @@ If a run reports `invalid_grant` or `invalid_scope` during upload, the YouTube O
 `.github/workflows/faceless-short.yml` is a separate workflow that generates **two** Shorts with the
 vendored [`faceless-shorts`](.opencode/skills/faceless-shorts/SKILL.md) skill, using
 OpenCode Go: one factual explainer and one story. It always saves both MP4s and thumbnails as a workflow
-artifact and uploads them to YouTube by default. It runs once a day (2 shorts) and can also be
+artifact and uploads them to YouTube by default. It runs twice a day (2 shorts each) and can also be
 triggered manually (set `upload_to_youtube` to `false` for a dry run).
 
 `topic` defaults to `auto`: the fact short chooses its own subject, and the story short follows the

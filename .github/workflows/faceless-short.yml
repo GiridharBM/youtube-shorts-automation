@@ -1,10 +1,11 @@
 name: Generate faceless Shorts
 
 on:
-  # One run a day at 03:37 UTC: a survival explainer and a separate survival story.
-  # With the one from shorts-factory that is 3 videos a day.
+  # Both workflows share one daily limit (repository variable DAILY_VIDEOS, 6 if unset).
+  # Each finished run starts the next while the day is behind plan: scripts/chain_next.py.
+  # GitHub usually starts scheduled runs about four hours after the time below.
   schedule:
-    - cron: "37 3 * * *"
+    - cron: "37 0,8 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -117,14 +118,33 @@ on:
 
 permissions:
   contents: write         # needed to record the published topic in the dedupe ledger
-  actions: read           # needed to download an earlier run's artifact
+  actions: write          # needed to start the next run in the chain and download an earlier run's artifact
 
 concurrency:
   group: faceless-shorts-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  # Automatic runs stop at the day's limit; runs started by hand always go ahead.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check today's video count
+        id: gate
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
+          THIS_WORKFLOW: faceless-short.yml
+        run: python3 scripts/chain_next.py gate
+
   generate:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
@@ -266,6 +286,7 @@ jobs:
           TOPIC: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          REQUIRE_ART: ${{ (github.event_name == 'schedule' || github.actor == 'github-actions[bot]') && 'true' || 'false' }}
           ART_LOOK: ${{ github.event_name == 'schedule' && 'anime-film' || inputs.look }}
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated
@@ -278,6 +299,10 @@ jobs:
           # Painted stories need the free picture service. Check it once, before any writing starts.
           if [[ "$FACT_STYLE $STORY_STYLE" == *painted-story* ]] \
             && ! node .opencode/skills/faceless-shorts/styles/painted-story/example/tools/art.mjs --test; then
+            if [ "$REQUIRE_ART" = true ]; then
+              echo "::error::No pictures left today (or the CF_ secrets are wrong), so nothing is published. The allowance resets at 00:00 UTC."
+              exit 1
+            fi
             echo "::warning::Pictures are unavailable (missing CF_ secrets or today's free allowance is used up); using stick-story."
             [ "$FACT_STYLE" = painted-story ] && export FACT_STYLE=stick-story
             [ "$STORY_STYLE" = painted-story ] && export STORY_STYLE=stick-story
@@ -740,3 +765,13 @@ jobs:
           git commit -m "chore: record faceless topic"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Continue the chain
+        if: success()
+        continue-on-error: true
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
+          THIS_WORKFLOW: faceless-short.yml
+        run: python3 scripts/chain_next.py chain

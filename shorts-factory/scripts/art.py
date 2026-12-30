@@ -25,7 +25,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import BUILD, ROOT, load_config, log, read_json
+from common import BUILD, ROOT, die, load_config, log, read_json
 
 OUT = ROOT / "web" / "data" / "art"
 LOOKS = ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json"
@@ -90,6 +90,8 @@ def main() -> None:
     script = read_json(BUILD / "script.json") or {"beats": []}
     todo = jobs(script, cfg)
     if not (os.environ.get("CF_ACCOUNT_ID") and os.environ.get("CF_API_TOKEN")):
+        if os.environ.get("REQUIRE_ART") == "true":
+            die("CF_ACCOUNT_ID / CF_API_TOKEN are not set, so there are no pictures to publish")
         print("::warning::CF_ACCOUNT_ID / CF_API_TOKEN not set; using drawn scenes instead of pictures")
         return
     # One seed per topic keeps the pictures of a video related.
@@ -123,6 +125,9 @@ def main() -> None:
     with ThreadPoolExecutor(3) as pool:
         done = sum(pool.map(one, todo))
     log(f"painted {done}/{len(todo)} pictures")
+    if os.environ.get("REQUIRE_ART") == "true" and done < 0.7 * len(todo):
+        die(f"only {done} of {len(todo)} pictures: today's free allowance is probably used up, so nothing is "
+            "published. It resets at 00:00 UTC.")
     if done < len(todo):
         print(f"::warning::{len(todo) - done} of {len(todo)} pictures failed; those moments use what is available")
 

@@ -1,11 +1,11 @@
 name: Shorts factory (animated)
 
 on:
-  # One survival short a day at 15:37 UTC. With the two from faceless-short that is
-  # 3 videos a day. Scheduled runs are free-model, public uploads; manual dispatch
-  # still takes every input from the UI. GitHub's scheduler can fire late or skip.
+  # Both workflows share one daily limit (repository variable DAILY_VIDEOS, 6 if unset).
+  # Each finished run starts the next while the day is behind plan: scripts/chain_next.py.
+  # GitHub usually starts scheduled runs about four hours after the time below.
   schedule:
-    - cron: "37 15 * * *"
+    - cron: "37 4,12 * * *"
   workflow_dispatch:
     inputs:
       topic:
@@ -113,13 +113,33 @@ defaults:
 
 permissions:
   contents: write          # needed to commit the published-topics ledger
+  actions: write           # needed to start the next run in the chain
 
 concurrency:
   group: shorts-factory
   cancel-in-progress: false
 
 jobs:
+  # Automatic runs stop at the day's limit; runs started by hand always go ahead.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check today's video count
+        id: gate
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
+          THIS_WORKFLOW: shorts-factory.yml
+        run: python3 scripts/chain_next.py gate
+
   make-short:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -141,6 +161,8 @@ jobs:
       # Free pictures (Cloudflare Workers AI). Without these the video uses drawn scenes.
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      # Never publish the drawn fallback by itself: automatic runs need real pictures.
+      REQUIRE_ART: ${{ (github.event_name == 'schedule' || github.actor == 'github-actions[bot]') && 'true' || 'false' }}
       # YouTube upload
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -287,3 +309,13 @@ jobs:
             echo "a canvas error (see the \`check\` step), an expired YouTube"
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Continue the chain
+        if: success()
+        continue-on-error: true
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
+          THIS_WORKFLOW: shorts-factory.yml
+        run: python3 scripts/chain_next.py chain
