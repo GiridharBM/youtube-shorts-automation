@@ -25,7 +25,9 @@ Each line has `text` and `caps` as in every style, plus:
 - Write the hero's first name when they appear; their full description and portrait are added for you. Describe every
   other person in full, the same way each time.
 - One frozen moment, 20-35 words, written the way a novelist would. The hero or the danger must be in every picture,
-  large and doing something. Show the hero's face in at least half of them.
+  large and doing something. Show the hero's face in at least half of them, with the feeling
+  written in (wide-eyed, jaw clenched). Nobody smiles until they are safe.
+- At least three pictures show the danger at full size with the hero small inside it.
 - Never an empty room, hallway or door, a close-up of hands, or an object alone. Nothing may hide a face or head.
 - Name the place in full every time ("inside a steel elevator", never just "the car").
 - Mix wide views, low angles, faces and views from above. At most two people in a picture.

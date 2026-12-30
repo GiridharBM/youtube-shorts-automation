@@ -310,6 +310,9 @@ jobs:
           const demand = demandFile && fs.existsSync(demandFile) ? fs.readFileSync(demandFile, 'utf8').trim() : '';
           const used = usedFile && fs.existsSync(usedFile) ? fs.readFileSync(usedFile, 'utf8').trim() : '';
 
+          const pick = (list) => list[Math.floor(Math.random() * list.length)];
+          const hero = `${pick(['a girl of about seventeen', 'a man in his twenties', 'a woman in her thirties', 'a man in his forties', 'a woman in her fifties', 'a man of about seventy'])} in ${pick(['a red parka', 'an orange work jacket', 'a mustard yellow raincoat', 'a scarlet scarf and coat', 'a bright green anorak', 'a turquoise jacket', 'a crimson hooded sweater', 'a golden puffer jacket'])}`;
+
           const rules = `Rules:
           - Do not ask questions or wait for approval. The skill's "Build it?" step is pre-approved.
           - Read .opencode/skills/faceless-shorts/styles/<style>/STYLE.md in full before you plan anything.
@@ -335,8 +338,8 @@ jobs:
 
           ${style === 'painted-story' ? `Pictures (painted-story only; this replaces the Shots section and changes the build order):
           - Do NOT edit src/shots.js. Every scene comes from the "art", "move", "fx" and "sound" fields in script.json, as STYLE.md explains.
-          - Set "hero" to one sentence with a first name, age, hair, face and ONE bold bright garment. Use that first name in "art" whenever they appear.${kind === 'fact' ? ' In this explainer the narration says "you" and never says the name; the hero is simply the person we watch live through it. Real sources are still required.' : ''}
-          - Write each "art" like a novelist describing one frozen moment, 20-35 words. The hero or the danger itself is in every picture, large, doing something, with a visible face in at least half. Never an empty room, hallway or door, a close-up of hands, or an object alone.
+          - Set "hero" to one sentence with a first name, age, hair, face and ONE bold bright garment. Use that first name in "art" whenever they appear. This time the hero is ${hero}.${kind === 'fact' ? ' In this explainer the narration says "you" and never says the name; the hero is simply the person we watch live through it. Real sources are still required.' : ''}
+          - Write each "art" like a novelist describing one frozen moment, 20-35 words. The hero or the danger itself is in every picture, large, doing something, with a visible face in at least half and the feeling written in (wide-eyed, jaw clenched, gasping; nobody smiles until they are safe). At least three pictures show the danger at full size with the hero small inside it. Never an empty room, hallway or door, a close-up of hands, or an object alone.
           - At most 8 lines may have "art". A line without it stays on the picture before it.
           - After words.py, run: node tools/art.mjs   (must print ART OK). Open every picture in data/art. If one is clearly wrong (extra limbs, wrong subject, stray lettering), rewrite its "art" and run: node tools/art.mjs --redo <line number>. Redo at most 2 pictures; the daily allowance is small.
           - This style is the one exception to the skill's rule against AI pictures.

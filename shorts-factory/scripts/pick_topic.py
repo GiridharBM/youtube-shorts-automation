@@ -15,6 +15,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import random
 import re
 import shutil
 import subprocess
@@ -83,14 +84,17 @@ Hard rules:
 - "visual" is a short noun phrase naming the concrete object/scene for that
   beat, used to pick artwork. No camera directions.
 - "hero" is one sentence describing the person who lives through this, used in every
-  picture: a first name, age, hair, face, and ONE bold coloured garment (for example
-  "Ana, a woman of thirty with short curly black hair, a freckled face and a bright
-  red parka"). The narration still says "you" and never says the name.
+  picture: a first name, age, hair, face, and ONE bold coloured garment. This time it
+  is {hero}. Invent the name, hair and face to fit.
+  The narration still says "you" and never says the name.
 - "art" is exactly {per_beat} picture descriptions for that beat, 20-35 words each, written
   like a novelist describing one frozen moment. An illustrator who cannot hear the
   narration paints them. Rules: the hero or the danger itself must be in every picture, large, and doing something:
   climbing, bracing, shouting, crawling, staring at the rising water. Show the
-  hero's face in at least half of them. Use bold colour and one clear light source.
+  hero's face in at least half of them, with the feeling written in: wide-eyed, jaw
+  clenched, gasping. Nobody smiles or looks calm until they are safe. At least four
+  pictures show the danger at full size with the hero small inside it: the whole
+  shaft, slope, wave or storm, seen from outside, above or below. Use bold colour and one clear light source.
   Never an empty room, hallway or door, never a close-up of hands, an object alone,
   or a figure only seen from behind. Nothing may hide a face or head.
   Write the hero's first name whenever they appear, and name the place in full in
@@ -123,6 +127,15 @@ def _fetch(url: str, timeout: int = 8) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", "replace")
+
+
+def random_hero() -> str:
+    """A different kind of person each time; left alone, the model reuses one."""
+    who = random.choice(["a girl of about seventeen", "a man in his twenties", "a woman in her thirties",
+                         "a man in his forties", "a woman in her fifties", "a man of about seventy"])
+    wears = random.choice(["a red parka", "an orange work jacket", "a mustard yellow raincoat", "a scarlet scarf and coat",
+                           "a bright green anorak", "a turquoise jacket", "a crimson hooded sweater", "a golden puffer jacket"])
+    return f"{who} in {wears}"
 
 
 def fetch_suggestions(seeds: list[str]) -> list[str]:
@@ -288,6 +301,7 @@ def main() -> None:
         used=used_block,
         beats=cfg["script"]["beats"],
         per_beat=cfg["art"]["per_beat"],
+        hero=random_hero(),
         target_words=cfg["script"]["target_words"],
         max_title=cfg["script"]["max_title_chars"],
     )
