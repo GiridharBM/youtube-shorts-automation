@@ -7,16 +7,21 @@
 The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 6 if unset, at most 12.
 Days are UTC, like the free picture allowance. Runs a person starts by hand always go ahead and are not counted;
 public ones also carry the chain on, private tests do not.
+An automatic run first checks that free pictures are left. If not, it waits for them instead of failing: the allowance
+does not come back at 00:00 UTC as documented, but at some time around midday UTC.
 GitHub fires even an hourly timer only every 5 to 8 hours, so the timer merely begins a day; the chain does the rest.
 """
 import json
 import math
 import os
+import subprocess
 import sys
 import time
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
+CHECK_EVERY, CHECKS = 30, 10  # minutes between looks for free pictures, and how many; a job may last six hours
 AFTER_FAILURE = 90  # longer after a failure: a used-up free limit needs time
 VIDEOS = {"shorts-factory.yml": 1, "faceless-short.yml": 2}
 MODEL = "opencode/deepseek-v4.1-flash-free"
@@ -103,6 +108,29 @@ def start(name: str) -> None:
     api(f"workflows/{name}/dispatches", {"ref": "main", "inputs": INPUTS[name]})
 
 
+def pictures_left() -> bool:
+    """False only when Cloudflare says the free allowance is used up. Any other trouble is left for the run itself to report."""
+    tool = Path(__file__).resolve().parents[1] / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/art.mjs"
+    got = subprocess.run(["node", str(tool), "--test"], capture_output=True, text=True, encoding="utf-8", timeout=420)
+    print(got.stdout + got.stderr)
+    return got.returncode == 0 or "daily free allocation" not in got.stderr
+
+
+def utc_day() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def wait_for_pictures(left=pictures_left, sleep=time.sleep, day=utc_day) -> bool:
+    """True when the run can go ahead, False when a fresh run should take over (five hours passed, or a new day began)."""
+    began = day()
+    for check in range(CHECKS):
+        if left():
+            return day() == began
+        print(f"No free pictures left. Checking again in {CHECK_EVERY} minutes ({check + 1} of {CHECKS}).", flush=True)
+        sleep(CHECK_EVERY * 60)
+    return False
+
+
 def main() -> None:
     mode, this, cap, own = sys.argv[1], os.environ.get("THIS_WORKFLOW", ""), limit(), os.environ["GITHUB_RUN_ID"]
     automatic = os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("GITHUB_ACTOR") == "github-actions[bot]"
@@ -122,6 +150,12 @@ def main() -> None:
             count = today(own)
             go = count + VIDEOS[this] <= cap
             say(f"**Today: {count} of {cap} videos.** " + ("Making more." if go else "Daily limit reached, so this run is skipped."))
+            if go and not wait_for_pictures():
+                # Cancelled runs are not counted as videos, and the new one is counted on the right day.
+                say("Still no free pictures, or a new day began. A fresh run takes over from here.")
+                api(f"runs/{own}/cancel", {})
+                start(this)
+                go = False
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
             fh.write(f"go={'true' if go else 'false'}\nday={datetime.now(timezone.utc):%Y-%m-%d}\n")
 

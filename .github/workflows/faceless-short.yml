@@ -119,9 +119,10 @@ permissions:
 
 jobs:
   # Automatic runs stop at the day's limit; runs started by hand always go ahead.
+  # They also wait here until free pictures are available, up to five hours at a time.
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     outputs:
       go: ${{ steps.gate.outputs.go }}
       day: ${{ steps.gate.outputs.day }}
@@ -134,6 +135,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: faceless-short.yml
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: python3 scripts/chain_next.py gate
 
   generate:
@@ -284,6 +287,7 @@ jobs:
           PY
 
       - name: Generate the fact short and the story short
+        id: make
         if: ${{ inputs.upload_from_artifact_id == '' }}
         timeout-minutes: 210
         env:
@@ -308,7 +312,8 @@ jobs:
           if [[ "$FACT_STYLE $STORY_STYLE" == *painted-story* ]] \
             && ! node .opencode/skills/faceless-shorts/styles/painted-story/example/tools/art.mjs --test; then
             if [ "$REQUIRE_ART" = true ]; then
-              echo "::error::No pictures left today (or the CF_ secrets are wrong), so nothing is published. The allowance resets at 00:00 UTC."
+              echo "::error::No pictures left today (or the CF_ secrets are wrong), so nothing is published. The chain tries again by itself."
+              echo "pictures=none" >> "$GITHUB_OUTPUT"
               exit 1
             fi
             echo "::warning::Pictures are unavailable (missing CF_ secrets or today's free allowance is used up); using stick-story."
@@ -542,7 +547,7 @@ jobs:
           done
 
       - name: Collect both MP4s and thumbnails
-        if: ${{ always() && inputs.upload_from_artifact_id == '' }}
+        if: ${{ always() && inputs.upload_from_artifact_id == '' && steps.make.outputs.pictures != 'none' }}
         env:
           SHORT_NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
           GENERATED_ROOT: ${{ github.workspace }}/.generated

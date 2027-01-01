@@ -114,9 +114,10 @@ permissions:
 
 jobs:
   # Automatic runs stop at the day's limit; runs started by hand always go ahead.
+  # They also wait here until free pictures are available, up to five hours at a time.
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     outputs:
       go: ${{ steps.gate.outputs.go }}
       day: ${{ steps.gate.outputs.day }}
@@ -129,6 +130,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: shorts-factory.yml
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: python3 scripts/chain_next.py gate
 
   make-short:

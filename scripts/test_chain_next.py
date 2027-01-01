@@ -53,3 +53,29 @@ import os
 import chain_next
 os.environ.pop("DAILY_VIDEOS", None)
 assert chain_next.limit() == 6 and chain_next.pause(6) == 150, "six a day, two and a half hours apart"
+
+# Waiting for free pictures
+from chain_next import CHECKS, wait_for_pictures
+slept = []
+answers = iter([False, False, True])
+assert wait_for_pictures(lambda: next(answers), slept.append, lambda: "a") and slept == [1800, 1800], "waits, then goes on"
+slept.clear()
+assert not wait_for_pictures(lambda: False, slept.append, lambda: "a") and len(slept) == CHECKS and sum(slept) < 5.5 * 3600
+days = iter(["a", "b"])
+assert not wait_for_pictures(lambda: True, slept.append, lambda: next(days)), "a new day needs a fresh run"
+
+import tempfile
+calls, real = [], (chain_next.api, chain_next.wait_for_pictures)
+chain_next.api = lambda path, body=None: calls.append(path) or {"workflow_runs": []}
+out = tempfile.mkstemp()[1]
+os.environ.update(GITHUB_RUN_ID="7", GITHUB_ACTOR="github-actions[bot]", THIS_WORKFLOW=FACTORY, GITHUB_OUTPUT=out)
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
+for ready, want in ((True, "go=true"), (False, "go=false")):
+    calls.clear()
+    chain_next.wait_for_pictures = lambda ready=ready: ready
+    sys.argv = ["chain_next.py", "gate"]
+    chain_next.main()
+    assert Path(out).read_text().strip().splitlines()[-2] == want
+    assert ("runs/7/cancel" in calls) == (not ready) and (f"workflows/{FACTORY}/dispatches" in calls) == (not ready)
+chain_next.api, chain_next.wait_for_pictures = real
+print("waiting for pictures ok")

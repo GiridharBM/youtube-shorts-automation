@@ -21,7 +21,8 @@ Without this setup both workflows still run, with drawn scenes instead of painte
 The limit is 6 videos a day (`DAILY_VIDEOS` repository variable, at most 12), which needs about 66 of the roughly 95
 pictures the free plan covers: 13 for each Shorts factory
 run and 20 for each Faceless Shorts run. If many extra
-manual runs use up the allowance, automatic runs publish nothing until it resets. It resets at 00:00 UTC.
+manual runs use up the allowance, automatic runs wait until it is
+back, and publish nothing meanwhile. In practice that is around midday UTC, not 00:00 UTC as documented.
 
 ### Motion
 

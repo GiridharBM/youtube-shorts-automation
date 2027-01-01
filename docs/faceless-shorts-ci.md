@@ -215,7 +215,8 @@ Together they publish up to **6 videos a day** (UTC). Each run waits (2.5 hours 
 then starts the other workflow, or 90 minutes after a failure. Rules, in `scripts/chain_next.py`:
 
 - The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 6 if unset, at most 12.
-  Above 8 the free picture allowance runs out. An automatic run without pictures stops and publishes nothing.
+  Above 8 the free picture allowance runs out. An automatic run without pictures waits in its `gate` job, looking every 30 minutes; after five hours a
+  fresh run takes over the wait. The run shows as in progress meanwhile, which is normal.
 - Runs you start by hand always go ahead, are not counted, and do not continue the chain. They do use pictures.
 
 GitHub's scheduler can delay or skip runs under load, and each workflow runs one job at a time.

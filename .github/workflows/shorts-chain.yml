@@ -1,6 +1,6 @@
 name: Shorts chain (start here)
 
-# Begins the chain. Each video run then starts the next one by itself, 30 minutes after it ends, until the daily limit.
+# Begins the chain. Each video run then starts the next one by itself, some hours after it ends, until the daily limit.
 # The timer is only here to begin a new day, or to pick the chain up again if it ever stops.
 # "Run workflow" on this page starts the chain straight away.
 on:
