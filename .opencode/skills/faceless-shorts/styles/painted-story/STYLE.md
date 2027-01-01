@@ -38,6 +38,10 @@ Each line has `text` and `caps` as in every style, plus:
 - No scars, cuts, bruises, blood, tattoos or jewellery on anyone: they are painted as fresh wounds that change every time.
 - Never ask for text, a real person, a brand, or a known character.
 
+## 2b. What the words switch on
+The camera moves through every picture in 3D. Words in `art` add life: sea, river, lake, waves or flood move; a boat, ship or
+raft rocks; fire, candle, lantern or lamp flickers. Name them only when they are really in the picture.
+
 ## 3. Writing the story
 - 75-90 words. Line 1 names the danger in plain words, in the first two seconds. One hero, one want, one complication, one choice.
 - The last line changes what the first line meant.

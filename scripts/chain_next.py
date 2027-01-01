@@ -1,20 +1,24 @@
 """Keep the two Shorts workflows going until the day's limit is reached.
 
   python chain_next.py gate    may this automatic run go ahead? writes go=true|false to GITHUB_OUTPUT
-  python chain_next.py chain   after a run: start the next one if the day is behind plan
-  python chain_next.py tick    every hour (shorts-chain.yml): the same check, so nothing waits for a late timer
+  python chain_next.py chain   after a run: wait a while, then start the other workflow
+  python chain_next.py tick    from shorts-chain.yml: start the chain if nothing is going
 
 The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 12 if unset.
 Days are UTC, like the free picture allowance. Runs a person starts by hand always go ahead and are not counted;
 public ones also carry the chain on, private tests do not.
+GitHub fires even an hourly timer only every 5 to 8 hours, so the timer merely begins a day; the chain does the rest.
 """
 import json
 import math
 import os
 import sys
+import time
 import urllib.request
 from datetime import datetime, timezone
 
+PAUSE = 30        # minutes between one run and the next, so videos do not go out in a burst
+AFTER_FAILURE = 90  # longer after a failure: a used-up free limit needs time
 VIDEOS = {"shorts-factory.yml": 1, "faceless-short.yml": 2}
 MODEL = "opencode/deepseek-v4.1-flash-free"
 INPUTS = {
@@ -31,11 +35,6 @@ def limit() -> int:
         return max(0, min(int(os.environ.get("DAILY_VIDEOS") or 12), 12))
     except ValueError:
         return 12
-
-
-def due(cap: int, hour: float) -> int:
-    """Videos that should be out by this hour, spread between 01:00 and 18:00 UTC."""
-    return math.ceil(cap * min(1.0, max(0.0, (hour - 1) / 17)))
 
 
 def last_made(runs: list) -> str:
@@ -65,10 +64,8 @@ def made(runs: list, today: str, own: str) -> int:
     return total
 
 
-def next_run(count: int, cap: int, hour: float, this: str):
+def next_run(count: int, cap: int, this: str):
     """The workflow to start now, or None. The two alternate; the small one fills a last single slot."""
-    if count >= min(cap, due(cap, hour)):
-        return None
     other = next(name for name in VIDEOS if name != this)
     for name in (other, "shorts-factory.yml"):
         if count + VIDEOS[name] <= cap:
@@ -94,38 +91,50 @@ def say(text: str) -> None:
             fh.write(text + "\n\n")
 
 
+def today(own: str) -> int:
+    return made(api("runs?per_page=100")["workflow_runs"], datetime.now(timezone.utc).strftime("%Y-%m-%d"), own)
+
+
+def start(name: str) -> None:
+    api(f"workflows/{name}/dispatches", {"ref": "main", "inputs": INPUTS[name]})
+
+
 def main() -> None:
-    now = datetime.now(timezone.utc)
-    this, cap = os.environ.get("THIS_WORKFLOW", ""), limit()
-    if sys.argv[1] == "tick":
-        runs = api("runs?per_page=100")["workflow_runs"]
-        count = made(runs, now.strftime("%Y-%m-%d"), "")
-        name = None if busy(runs) else next_run(count, cap, now.hour + now.minute / 60, last_made(runs))
-        if name:
-            api(f"workflows/{name}/dispatches", {"ref": "main", "inputs": INPUTS[name]})
-        say(f"**Today: {count} of {cap} videos.** " + (f"Started {name}." if name else
-            "A run is already going." if busy(runs) else "Daily limit reached." if count >= cap else "On plan for this hour."))
-        return
+    mode, this, cap, own = sys.argv[1], os.environ.get("THIS_WORKFLOW", ""), limit(), os.environ["GITHUB_RUN_ID"]
     automatic = os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("GITHUB_ACTOR") == "github-actions[bot]"
-    if sys.argv[1] == "gate":
+
+    if mode == "tick":
+        runs = api("runs?per_page=100")["workflow_runs"]
+        count = today("")
+        name = None if busy(runs) else next_run(count, cap, last_made(runs))
+        if name:
+            start(name)
+        say(f"**Today: {count} of {cap} videos.** " + (f"Started {name}." if name else
+            "The chain is already going." if busy(runs) else "Daily limit reached."))
+
+    elif mode == "gate":
         go = True
         if automatic:
-            count = made(api("runs?per_page=100")["workflow_runs"], now.strftime("%Y-%m-%d"), os.environ["GITHUB_RUN_ID"])
+            count = today(own)
             go = count + VIDEOS[this] <= cap
             say(f"**Today: {count} of {cap} videos.** " + ("Making more." if go else "Daily limit reached, so this run is skipped."))
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-            fh.write(f"go={'true' if go else 'false'}\n")
-        return
-    if not automatic and os.environ.get("VISIBILITY") != "public":
+            fh.write(f"go={'true' if go else 'false'}\nday={datetime.now(timezone.utc):%Y-%m-%d}\n")
+
+    elif not automatic and os.environ.get("VISIBILITY") != "public":
         say("A private test, so the chain does not continue from here.")
-        return
-    count = VIDEOS[this] + made(api("runs?per_page=100")["workflow_runs"], now.strftime("%Y-%m-%d"), os.environ["GITHUB_RUN_ID"])
-    name = next_run(count, cap, now.hour + now.minute / 60, this)
-    if name:
-        api(f"workflows/{name}/dispatches", {"ref": "main", "inputs": INPUTS[name]})
-        say(f"**Today: {count} of {cap} videos.** Behind plan, so {name} was started.")
+
     else:
-        say(f"**Today: {count} of {cap} videos.** " + ("Daily limit reached." if count >= cap else "On plan; the hourly check continues."))
+        good = os.environ.get("RESULT") == "success"
+        minutes = PAUSE if good else AFTER_FAILURE
+        say(f"This run {'finished' if good else 'failed'}. Next one in {minutes} minutes.")
+        time.sleep(minutes * 60)
+        # Counted after the pause: it may be a new day by now.
+        count = today(own) + (VIDEOS[this] if good and os.environ.get("DAY") == datetime.now(timezone.utc).strftime("%Y-%m-%d") else 0)
+        name = next_run(count, cap, this)
+        if name:
+            start(name)
+        say(f"**Today: {count} of {cap} videos.** " + (f"Started {name}." if name else "Daily limit reached; a new day begins at 00:00 UTC."))
 
 
 if __name__ == "__main__":

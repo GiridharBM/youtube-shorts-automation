@@ -16,6 +16,7 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -29,6 +30,7 @@ from common import BUILD, ROOT, die, load_config, log, read_json
 
 OUT = ROOT / "web" / "data" / "art"
 LOOKS = ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json"
+DEPTH = LOOKS.parent / "depth.py"
 FRAME = "Main subject large and well lit in the middle of a tall vertical frame. No text, no letters, no numbers, no watermark."
 WIDTH, HEIGHT = 752, 1328  # 9:16, just under one megapixel, the billing unit
 
@@ -99,6 +101,7 @@ def main() -> None:
 
     hero = str(script.get("hero") or "")
     ref: bytes | None = None
+    why = [""]  # the last thing the service said, for the error message
 
     def one(job: tuple[str, str]) -> bool:
         name, prompt = job
@@ -110,10 +113,12 @@ def main() -> None:
                 (OUT / f"{name}.jpg").write_bytes(paint(prompt, seed + attempt, cfg["art"]["model"], use, size))
                 return True
             except urllib.error.HTTPError as exc:
-                log(f"  {name}: HTTP {exc.code} {exc.read()[:200]!r}")
+                why[0] = f"HTTP {exc.code} {exc.read()[:200].decode('utf-8', 'replace')}"
+                log(f"  {name}: {why[0]}")
                 if exc.code in (401, 403, 404):
                     break  # wrong key or model: trying again cannot help
             except Exception as exc:  # noqa: BLE001
+                why[0] = str(exc)
                 log(f"  {name}: {exc}")
             time.sleep(3 * (attempt + 1))
         return False
@@ -126,10 +131,12 @@ def main() -> None:
         done = sum(pool.map(one, todo))
     log(f"painted {done}/{len(todo)} pictures")
     if os.environ.get("REQUIRE_ART") == "true" and done < 0.7 * len(todo):
-        die(f"only {done} of {len(todo)} pictures: today's free allowance is probably used up, so nothing is "
-            "published. It resets at 00:00 UTC.")
+        die(f"only {done} of {len(todo)} pictures, so nothing is published. Cloudflare said: {why[0]}")
     if done < len(todo):
-        print(f"::warning::{len(todo) - done} of {len(todo)} pictures failed; those moments use what is available")
+        print(f"::warning::{len(todo) - done} of {len(todo)} pictures failed ({why[0]}); those moments use what is available")
+    # Depth lets the camera move through each picture. Without it they are panned, so this may fail safely.
+    if done and subprocess.run([sys.executable, str(DEPTH), str(OUT)]).returncode:
+        print("::warning::no depth maps; the camera pans the pictures instead")
 
 
 if __name__ == "__main__":

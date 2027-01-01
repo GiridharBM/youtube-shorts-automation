@@ -200,8 +200,8 @@ individual generation/upload steps. Fork pull requests never receive these secre
 Scheduled events have no dispatch inputs, so both workflows use fixed settings; the **Run workflow**
 dialog is unchanged and still lets you pick any input.
 
-- `shorts-chain.yml` (**Shorts chain**) is the only clock. It checks every hour and starts the next run when the day is behind
-  plan; **Run workflow** on it starts the chain straight away. The two video workflows have no schedule of their own.
+- `shorts-chain.yml` (**Shorts chain**) begins the chain; **Run workflow** on it does so at once. Its timer is set to every hour,
+  but GitHub fires it only every 5 to 8 hours.
 - `shorts-factory.yml` makes one `anime-film` video, `faceless-short.yml` makes two `painted-story` videos. All public.
 - Topics come from `scripts/topic_ideas.py`, situations ranked by how many Shorts on them pass 100,000 views.
 - Both read every earlier title in the two `state/used_topics.json` files, so topics do not repeat.
@@ -211,8 +211,8 @@ average view duration, and returning-vs-new viewers per video, note the top 3 an
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together they publish up to **12 videos a day** (UTC). Every finished run also starts the next one if the day is behind
-plan, so late or failed runs are made up. Rules, in `scripts/chain_next.py`:
+Together they publish up to **12 videos a day** (UTC). Each run waits 30 minutes and then starts the other workflow, or 90
+minutes after a failure. Rules, in `scripts/chain_next.py`:
 
 - The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 12 if unset.
   Above 8 the free picture allowance runs out. An automatic run without pictures stops and publishes nothing.

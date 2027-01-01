@@ -1,7 +1,6 @@
 # YouTube Shorts automation
 
-**Shorts chain** (`shorts-chain.yml`) runs everything: every hour, and after each video, it starts the next one until the
-daily limit. Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
+**Shorts chain** (`shorts-chain.yml`) begins the day; each video run then starts the next one until the daily limit. Two workflows generate Shorts for free: OpenCode writes them, a local voice reads them, and Cloudflare's free plan paints the pictures.
 
 - **Shorts factory (animated)** — one short per run. Started by the chain with the free `opencode/deepseek-v4.1-flash-free` model and uploaded as public; manual runs let you pick any model from the dropdown.
 - **Generate faceless Shorts** — two skill-quality Shorts per run (one fact, one story), manual only. Uploads by default and always saves both MP4s and thumbnails as artifacts.
@@ -23,6 +22,12 @@ The limit is 12 videos a day (`DAILY_VIDEOS` repository variable), which would n
 covers about 95, so expect around 8 videos a day: 13 for each Shorts factory
 run and 20 for each Faceless Shorts run. If many extra
 manual runs use up the allowance, automatic runs publish nothing until it resets. It resets at 00:00 UTC.
+
+### Motion
+
+Each picture becomes a small 3D scene: `tools/depth.py` measures how near everything is, and `src/core/depth.js` moves the camera
+through it, with moving water, rocking boats, fog, flickering light and weather behind the subject. Both files live in
+`.opencode/skills/faceless-shorts/styles/painted-story/example/` and serve both workflows.
 
 ### Picture styles
 

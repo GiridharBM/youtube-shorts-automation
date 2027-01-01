@@ -1,7 +1,7 @@
 name: Shorts chain (start here)
 
-# The one clock for both Shorts workflows. Every hour it looks at how many videos today has and starts the next run
-# if the day is behind plan. Each finished run does the same, so one start is enough to carry a whole day.
+# Begins the chain. Each video run then starts the next one by itself, 30 minutes after it ends, until the daily limit.
+# The timer is only here to begin a new day, or to pick the chain up again if it ever stops.
 # "Run workflow" on this page starts the chain straight away.
 on:
   schedule:

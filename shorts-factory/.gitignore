@@ -11,3 +11,4 @@ web/data/*.json
 web/data/*.wav
 voices/
 web/data/art/
+web/src/core/depth.js

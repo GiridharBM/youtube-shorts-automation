@@ -112,10 +112,6 @@ permissions:
   contents: write          # needed to commit the published-topics ledger
   actions: write           # needed to start the next run in the chain
 
-concurrency:
-  group: shorts-factory
-  cancel-in-progress: false
-
 jobs:
   # Automatic runs stop at the day's limit; runs started by hand always go ahead.
   gate:
@@ -123,6 +119,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       go: ${{ steps.gate.outputs.go }}
+      day: ${{ steps.gate.outputs.day }}
     steps:
       - uses: actions/checkout@v4
       - name: Check today's video count
@@ -137,6 +134,9 @@ jobs:
   make-short:
     needs: gate
     if: needs.gate.outputs.go == 'true'
+    concurrency:
+      group: shorts-factory
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -207,6 +207,12 @@ jobs:
         with:
           path: voices
           key: voice-${{ inputs.voice || 'kokoro:af_heart' }}
+
+      - name: Cache the depth model
+        uses: actions/cache@v4
+        with:
+          path: ~/.faceless-shorts/depth
+          key: depth-anything-v2-small
 
       - name: Cache Whisper model weights
         uses: actions/cache@v4
@@ -307,13 +313,21 @@ jobs:
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Continue the chain
-        if: success()
-        continue-on-error: true
+  # Carries the chain on, also after a failure. Waiting here costs nothing on a public repository.
+  next:
+    needs: [gate, make-short]
+    if: always() && needs.gate.outputs.go == 'true' && needs.make-short.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait, then start the next workflow
         working-directory: .
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: shorts-factory.yml
           VISIBILITY: ${{ inputs.youtube_visibility }}
+          RESULT: ${{ needs.make-short.result }}
+          DAY: ${{ needs.gate.outputs.day }}
         run: python3 scripts/chain_next.py chain

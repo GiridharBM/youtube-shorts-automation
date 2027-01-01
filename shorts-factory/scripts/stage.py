@@ -41,8 +41,13 @@ def main() -> None:
             "visual": (beat.get("visual") or src.get("visual") or "").strip(),
             "start": float(beat["start"]),
             "end": float(beat["end"]),
-            "art": sorted(p.name for p in art.glob(f"b{i}_*.jpg")),
+            "art": (pics := sorted(p.name for p in art.glob(f"b{i}_?.jpg"))),
+            "scenes": [str((src.get("art") or [""])[int(p[:-4].split("_")[1])]) for p in pics],
         })
+
+    # One copy of the 3D camera serves both pipelines.
+    shutil.copyfile(ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/src/core/depth.js",
+                    ROOT / "web/src/core/depth.js")
 
     style = str(cfg["video"].get("style") or "auto").strip().lower()
     write_json(DATA / "lines.json",

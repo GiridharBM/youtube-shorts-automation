@@ -117,10 +117,6 @@ permissions:
   contents: write         # needed to record the published topic in the dedupe ledger
   actions: write          # needed to start the next run in the chain and download an earlier run's artifact
 
-concurrency:
-  group: faceless-shorts-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   # Automatic runs stop at the day's limit; runs started by hand always go ahead.
   gate:
@@ -128,6 +124,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       go: ${{ steps.gate.outputs.go }}
+      day: ${{ steps.gate.outputs.day }}
     steps:
       - uses: actions/checkout@v4
       - name: Check today's video count
@@ -142,6 +139,9 @@ jobs:
   generate:
     needs: gate
     if: needs.gate.outputs.go == 'true'
+    concurrency:
+      group: faceless-shorts-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
@@ -210,6 +210,13 @@ jobs:
             exit 1
           fi
           echo "Using $MODEL"
+
+      - name: Cache the depth model
+        if: ${{ inputs.upload_from_artifact_id == '' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.faceless-shorts/depth
+          key: depth-anything-v2-small
 
       - name: Prepare faceless-shorts skill
         if: ${{ inputs.upload_from_artifact_id == '' }}
@@ -371,6 +378,7 @@ jobs:
           - At most 8 lines may have "art". A line without it stays on the picture before it.
           - After words.py, run: node tools/art.mjs   (must print ART OK). Open every picture in data/art. If one is clearly wrong (extra limbs, wrong subject, stray lettering), rewrite its "art" and run: node tools/art.mjs --redo <line number>. Redo at most 2 pictures; the daily allowance is small.
           - This style is the one exception to the skill's rule against AI pictures.
+          - art.mjs also measures depth, so the camera moves through every picture in 3D. Rendering is slower than in other styles: always run the final render in the background and wait for it, for example: FPS=24 nohup node tools/capture.mjs video renders/final.mp4 > render.log 2>&1 &   then check every minute until render.log says how many frames it wrote. It can take 15 minutes. Use FPS=24 and a sheet step of 1 (review/all.jpg 1 8).
           - Keep the voice, music and end line from STYLE.md, not the skill defaults.
 
           Shots (every other style):` : 'Shots:'}
@@ -461,9 +469,9 @@ jobs:
               fi
               status=0
               echo "::notice::$kind generation attempt $attempt with $model"
-              opencode run --standalone --model "$model" --agent build --auto --archived "$(cat "$prompt")" || status=$?
+              opencode run --standalone --model "$model" --agent build --auto --archived "$(cat "$prompt")" 2>&1 | tee "$RUNNER_TEMP/agent.log" || status=$?
               if [ "$status" -eq 0 ]; then return 0; fi
-              echo "::warning::$kind attempt $attempt with $model exited $status; rotating model"
+              echo "::warning::$kind attempt $attempt with $model exited $status; rotating model. It said: $(tail -c 300 "$RUNNER_TEMP/agent.log" | tr '\n' ' ')"
             done
             return 1
           }
@@ -550,6 +558,12 @@ jobs:
             dir="$2"
             mp4="$dir/renders/final.mp4"
             thumb="$dir/renders/thumbnail.jpg"
+
+            # The agent sometimes stops just before the last step. If its project checks out, render it here.
+            if [ ! -s "$mp4" ] && [ -s "$dir/data/mix.wav" ] && (cd "$dir" && node tools/capture.mjs check | grep -q "CHECK OK"); then
+              echo "::warning::The $label short was finished but not rendered; rendering it now."
+              (cd "$dir" && mkdir -p renders && FPS=24 node tools/capture.mjs video renders/final.mp4) || rm -f "$mp4"
+            fi
 
             if [ ! -s "$mp4" ]; then
               echo "::error::The $label short did not produce $mp4"
@@ -769,13 +783,21 @@ jobs:
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
-      - name: Continue the chain
-        if: success()
-        continue-on-error: true
+  # Carries the chain on, also after a failure. Waiting here costs nothing on a public repository.
+  next:
+    needs: [gate, generate]
+    if: always() && needs.gate.outputs.go == 'true' && needs.generate.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait, then start the next workflow
         working-directory: .
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DAILY_VIDEOS: ${{ vars.DAILY_VIDEOS }}
           THIS_WORKFLOW: faceless-short.yml
           VISIBILITY: ${{ inputs.youtube_visibility }}
+          RESULT: ${{ needs.generate.result }}
+          DAY: ${{ needs.gate.outputs.day }}
         run: python3 scripts/chain_next.py chain

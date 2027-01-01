@@ -9,6 +9,8 @@
 // Needs CF_ACCOUNT_ID and CF_API_TOKEN (permissions: Workers AI Read and Edit). The free plan covers about 95 pictures a day.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'data/art');
@@ -62,8 +64,8 @@ fs.mkdirSync(OUT, { recursive: true });
 // Which description each picture was painted from. A picture whose description changed (or that came with the example
 // this project was copied from) is thrown away and painted again.
 const LOG = path.join(OUT, 'prompts.json'), log = fs.existsSync(LOG) ? JSON.parse(fs.readFileSync(LOG, 'utf8')) : {};
-const fresh = (f, text) => { const k = path.basename(f); if (fs.existsSync(f) && log[k] === text) return true; fs.rmSync(f, { force: true }); return false; };
-const save = (f, img, text) => { fs.writeFileSync(f, img); log[path.basename(f)] = text; fs.writeFileSync(LOG, JSON.stringify(log, null, 1)); };
+const fresh = (f, text) => { const k = path.basename(f); if (fs.existsSync(f) && log[k] === text) return true; fs.rmSync(f, { force: true }); fs.rmSync(f.replace('.jpg', '_depth.jpg'), { force: true }); return false; };
+const save = (f, img, text) => { fs.rmSync(f.replace('.jpg', '_depth.jpg'), { force: true }); fs.writeFileSync(f, img); log[path.basename(f)] = text; fs.writeFileSync(LOG, JSON.stringify(log, null, 1)); };
 const redo = args.includes('--redo') ? args[args.indexOf('--redo') + 1].split(',').map(Number) : [];
 let ref;
 if (hero && jobs.some((j) => inShot(j.l.art))) {
@@ -81,6 +83,10 @@ for (const j of jobs) {
     console.log('painted', path.basename(f));
   } catch (e) { bad++; console.error(`${path.basename(f)}: ${e.message}`); }
 }
+// Depth for the 3D camera. If it fails the pictures are panned instead, so it never stops a video.
+const venv = path.join(os.homedir(), '.faceless-shorts/venv'), py = [`${venv}/bin/python`, `${venv}/Scripts/python.exe`].find((p) => fs.existsSync(p)) || (process.platform === 'win32' ? 'python' : 'python3');
+const depth = spawnSync(py, [path.join(ROOT, 'tools/depth.py'), OUT], { encoding: 'utf8', timeout: 300000 });
+console.log(depth.status === 0 ? depth.stdout.trim() : `no depth, flat camera instead: ${(depth.stderr || String(depth.error)).trim().split('\n').pop()}`);
 console.log(bad ? `ART FAILED for ${bad}` : 'ART OK');
 process.exitCode = bad ? 1 : 0;   // not process.exit(): on Windows that can crash while a connection closes
 }
