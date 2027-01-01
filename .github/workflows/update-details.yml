@@ -1,0 +1,38 @@
+name: Update video details
+
+# Adds descriptions, hashtags and keywords from scripts/video_details.json to videos that are already published,
+# and sets the channel keywords. Run by hand only. The old details are kept in the run's artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Make the changes (off = only show what would change)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update titles, descriptions, tags and channel keywords
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: |
+          set -o pipefail
+          python3 scripts/update_details.py $APPLY | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the old details
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: details-before
+          path: details-before.json
+          retention-days: 90
