@@ -48,3 +48,8 @@ assert busy(runs) and not busy([r for r in runs if r["id"] != 5]), "only a runni
 older, newer = run(1, FACELESS, at="2027-01-02T05:00:00Z"), run(2, FACTORY, at="2027-01-02T06:00:00Z")
 assert last_made([older, newer]) == FACTORY and last_made([older]) == FACELESS and last_made([]) == FACTORY
 print("chain ok; a day at 8:", [(round(h, 1), w.split("-")[0]) for h, w in day(8, [5])])
+
+import os
+import chain_next
+os.environ.pop("DAILY_VIDEOS", None)
+assert chain_next.limit() == 6 and chain_next.pause(6) == 150, "six a day, two and a half hours apart"

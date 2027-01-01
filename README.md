@@ -18,8 +18,8 @@ Without this setup both workflows still run, with drawn scenes instead of painte
 2. In the dashboard, copy the **Account ID**, then create an API token with the **Workers AI: Read** and **Workers AI: Edit** permissions.
 3. Add both under **Settings → Secrets and variables → Actions** as `CF_ACCOUNT_ID` and `CF_API_TOKEN`.
 
-The limit is 12 videos a day (`DAILY_VIDEOS` repository variable), which would need about 132 pictures. The free plan
-covers about 95, so expect around 8 videos a day: 13 for each Shorts factory
+The limit is 6 videos a day (`DAILY_VIDEOS` repository variable, at most 12), which needs about 66 of the roughly 95
+pictures the free plan covers: 13 for each Shorts factory
 run and 20 for each Faceless Shorts run. If many extra
 manual runs use up the allowance, automatic runs publish nothing until it resets. It resets at 00:00 UTC.
 

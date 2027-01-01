@@ -4,7 +4,7 @@
   python chain_next.py chain   after a run: wait a while, then start the other workflow
   python chain_next.py tick    from shorts-chain.yml: start the chain if nothing is going
 
-The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 12 if unset.
+The limit is the repository variable DAILY_VIDEOS (Settings > Secrets and variables > Actions > Variables), 6 if unset, at most 12.
 Days are UTC, like the free picture allowance. Runs a person starts by hand always go ahead and are not counted;
 public ones also carry the chain on, private tests do not.
 GitHub fires even an hourly timer only every 5 to 8 hours, so the timer merely begins a day; the chain does the rest.
@@ -36,9 +36,9 @@ def pause(cap: int) -> int:
 
 def limit() -> int:
     try:
-        return max(0, min(int(os.environ.get("DAILY_VIDEOS") or 12), 12))
+        return max(0, min(int(os.environ.get("DAILY_VIDEOS") or 6), 12))
     except ValueError:
-        return 12
+        return 6
 
 
 def last_made(runs: list) -> str:
