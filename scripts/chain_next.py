@@ -17,7 +17,6 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-PAUSE = 30        # minutes between one run and the next, so videos do not go out in a burst
 AFTER_FAILURE = 90  # longer after a failure: a used-up free limit needs time
 VIDEOS = {"shorts-factory.yml": 1, "faceless-short.yml": 2}
 MODEL = "opencode/deepseek-v4.1-flash-free"
@@ -28,6 +27,11 @@ INPUTS = {
                            "look": "anime-film", "model": MODEL, "upload_to_youtube": "true",
                            "youtube_visibility": "public", "upload_from_artifact_id": ""},
 }
+
+
+def pause(cap: int) -> int:
+    """Minutes between one run and the next: a day's videos are spread over about ten hours, never sent in a burst."""
+    return max(30, min(300, 900 // max(1, cap)))
 
 
 def limit() -> int:
@@ -126,7 +130,7 @@ def main() -> None:
 
     else:
         good = os.environ.get("RESULT") == "success"
-        minutes = PAUSE if good else AFTER_FAILURE
+        minutes = pause(cap) if good else AFTER_FAILURE
         say(f"This run {'finished' if good else 'failed'}. Next one in {minutes} minutes.")
         time.sleep(minutes * 60)
         # Counted after the pause: it may be a new day by now.

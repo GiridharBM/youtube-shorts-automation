@@ -211,8 +211,8 @@ average view duration, and returning-vs-new viewers per video, note the top 3 an
 and seed next week's manual runs from the winners. Private/unlisted uploads receive no browse, search,
 or suggested impressions, which is why scheduled Shorts are public while kids-long stays unlisted until reviewed.
 
-Together they publish up to **12 videos a day** (UTC). Each run waits 30 minutes and then starts the other workflow, or 90
-minutes after a failure. Rules, in `scripts/chain_next.py`:
+Together they publish up to **12 videos a day** (UTC). Each run waits (75 minutes at 12 a day, 5 hours at 3 a day) and
+then starts the other workflow, or 90 minutes after a failure. Rules, in `scripts/chain_next.py`:
 
 - The limit is the repository variable `DAILY_VIDEOS` (**Settings > Secrets and variables > Actions > Variables**); 12 if unset.
   Above 8 the free picture allowance runs out. An automatic run without pictures stops and publishes nothing.

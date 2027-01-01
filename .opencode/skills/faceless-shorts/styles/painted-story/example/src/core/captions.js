@@ -42,6 +42,9 @@ export const captionList = () => caps;
 
 export function drawCaption(t) {
   const c = caps.find((c) => t >= c.s && t < c.e); if (!c) return;
-  const lt = t - c.s, sc = lt < 0.18 ? lerp(0.7, 1, eob(seg(lt, 0, 0.18))) : 1;
-  captionBar(c.words, 540, CAPLOOK.y, sc);
+  const lt = t - c.s, sc = lt < 0.2 ? lerp(0.72, 1, eob(seg(lt, 0, 0.2))) : 1, rise = 46 * (1 - Math.min(1, lt / 0.16)) ** 2;
+  // the word being said jumps: the chunk's time is shared out by word length
+  const len = c.words.map((w) => w.txt.length + 2), all = len.reduce((a, b) => a + b, 0), said = Math.min(c.e - c.s, all * 0.075) * 0.92;
+  let from = 0; const live = len.map((n) => { const a = from / all * said, b = (from += n) / all * said; return Math.max(0, Math.min(1, (lt - a + 0.03) / 0.07, (b + 0.05 - lt) / 0.09)); });
+  captionBar(c.words, 540, CAPLOOK.y + rise, sc, CAPLOOK, live);
 }

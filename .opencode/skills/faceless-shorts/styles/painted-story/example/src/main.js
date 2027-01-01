@@ -18,8 +18,8 @@ function draw(t) {
   sh.draw(lt, d, t);   // the camera move is part of each picture (core/kit.js)
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
 
-  // fade from / to black on the first and last 0.25 s
-  const fade = Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.35));
+  // no fade in: the first frame must already be the danger. A short fade out at the end.
+  const fade = clamp((T.dur - t) / 0.35);
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   drawCaption(t);
 }

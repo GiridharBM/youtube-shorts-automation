@@ -30,8 +30,9 @@ from common import BUILD, ROOT, die, load_config, log, read_json
 
 OUT = ROOT / "web" / "data" / "art"
 LOOKS = ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/looks.json"
-DEPTH = LOOKS.parent / "depth.py"
+DEPTH, CHECK = LOOKS.parent / "depth.py", LOOKS.parent / "check.py"
 FRAME = "Main subject large and well lit in the middle of a tall vertical frame. No text, no letters, no numbers, no watermark."
+ANATOMY = "Correct human anatomy: each person has one head, exactly two arms and two hands, five fingers on each hand."
 WIDTH, HEIGHT = 752, 1328  # 9:16, just under one megapixel, the billing unit
 
 
@@ -103,14 +104,20 @@ def main() -> None:
     ref: bytes | None = None
     why = [""]  # the last thing the service said, for the error message
 
-    def one(job: tuple[str, str]) -> bool:
+    def wrong(names: list) -> list:
+        """The pictures with extra arms or hands, as a free model with eyes sees them."""
+        out = subprocess.run([sys.executable, str(CHECK), str(OUT), *names], capture_output=True, text=True, encoding="utf-8").stdout
+        log("  " + out.strip().replace("\n", "\n             "))
+        return re.findall(r"^BAD (\w+):", out, re.M)
+
+    def one(job: tuple[str, str], extra: int = 0) -> bool:
         name, prompt = job
         portrait = name == "hero"
         use = ref if not portrait and in_scene(hero, prompt) else None
         size = (496, 496) if portrait else (WIDTH, HEIGHT)  # references must stay under 512x512
         for attempt in range(3):
             try:
-                (OUT / f"{name}.jpg").write_bytes(paint(prompt, seed + attempt, cfg["art"]["model"], use, size))
+                (OUT / f"{name}.jpg").write_bytes(paint(prompt, seed + extra + attempt, cfg["art"]["model"], use, size))
                 return True
             except urllib.error.HTTPError as exc:
                 why[0] = f"HTTP {exc.code} {exc.read()[:200].decode('utf-8', 'replace')}"
@@ -134,6 +141,17 @@ def main() -> None:
         die(f"only {done} of {len(todo)} pictures, so nothing is published. Cloudflare said: {why[0]}")
     if done < len(todo):
         print(f"::warning::{len(todo) - done} of {len(todo)} pictures failed ({why[0]}); those moments use what is available")
+    # Count arms and hands. Wrong pictures are painted again, twice at most; one that stays wrong is left out.
+    bad = wrong([]) if done else []
+    for again in (1, 2):
+        if bad:
+            for name, prompt in [t for t in todo if t[0] in bad][:4]:
+                one((name, f"{prompt} {ANATOMY}"), extra=100 * again)
+            bad = wrong(bad)
+    for name in bad:
+        if len(list(OUT.glob(f"{name.split('_')[0]}_?.jpg"))) > 1:
+            (OUT / f"{name}.jpg").unlink()
+            print(f"::warning::left out {name}: its anatomy stayed wrong after two repaints")
     # Depth lets the camera move through each picture. Without it they are panned, so this may fail safely.
     if done and subprocess.run([sys.executable, str(DEPTH), str(OUT)]).returncode:
         print("::warning::no depth maps; the camera pans the pictures instead")

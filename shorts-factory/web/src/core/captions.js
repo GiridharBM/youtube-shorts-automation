@@ -49,7 +49,7 @@ export function drawCaption(t) {
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
   ctx.letterSpacing = '-2px';
 
-  const sp = SIZE * 0.26;
+  const sp = SIZE * 0.44;   // room for the spoken word to grow
   for (const w of c.words) w.m = ctx.measureText(w.txt).width;
   const width = (ws) => ws.reduce((a, w) => a + w.m, 0) + sp * (ws.length - 1);
 
@@ -68,7 +68,7 @@ export function drawCaption(t) {
 
   // Anchor the block by its TOP edge: a two-row caption grows downward instead
   // of pushing its first row up into the scene.
-  ctx.translate(W / 2, CAP_TOP);
+  ctx.translate(W / 2, CAP_TOP + 46 * (1 - clamp(lt / 0.16)) ** 2);
   ctx.scale(pop * fit, pop * fit);
 
   const lh = SIZE * 1.02, y0 = 0;
@@ -76,10 +76,10 @@ export function drawCaption(t) {
     let x = -width(row) / 2;
     const y = y0 + ri * lh;
     for (const w of row) {
-      const live = t >= w.s && t < w.e + 0.05;
-      const s = live ? 1.06 : 1;
+      const live = t >= w.s && t < w.e;
+      const s = live ? 1 + 0.12 * clamp((t - w.s) / 0.06) : 1;   // the spoken word jumps
       ctx.save();
-      ctx.translate(x + w.m / 2, y);
+      ctx.translate(x + w.m / 2, y - (s - 1) * 70);
       ctx.scale(s, s);
       ctx.lineWidth = 26; ctx.strokeStyle = C.ink;
       ctx.strokeText(w.txt, -w.m / 2, 6);

@@ -74,18 +74,33 @@ if (hero && jobs.some((j) => inShot(j.l.art))) {
   ref = fs.readFileSync(f);
 }
 let bad = 0;
+const made = [];
+const make = async (j, extra = 0, more = '') => {
+  const f = path.join(OUT, `line_${String(j.i).padStart(2, '0')}.jpg`), useRef = ref && inShot(j.l.art);
+  save(f, await paint((useRef ? `The same person as in image 0, in a new scene: ${prompt(j)}` : prompt(j)) + more, { seed: (j.l.seed || 100 + j.i) + extra, ref: useRef ? ref : undefined }), prompt(j));
+};
 for (const j of jobs) {
   const f = path.join(OUT, `line_${String(j.i).padStart(2, '0')}.jpg`);
   if (!redo.includes(j.i) && fresh(f, prompt(j))) continue;
-  const useRef = ref && inShot(j.l.art);
   try {
-    save(f, await paint(useRef ? `The same person as in image 0, in a new scene: ${prompt(j)}` : prompt(j), { seed: j.l.seed || 100 + j.i, ref: useRef ? ref : undefined }), prompt(j));
+    await make(j); made.push(path.basename(f, '.jpg'));
     console.log('painted', path.basename(f));
   } catch (e) { bad++; console.error(`${path.basename(f)}: ${e.message}`); }
 }
-// Depth for the 3D camera. If it fails the pictures are panned instead, so it never stops a video.
 const venv = path.join(os.homedir(), '.faceless-shorts/venv'), py = [`${venv}/bin/python`, `${venv}/Scripts/python.exe`].find((p) => fs.existsSync(p)) || (process.platform === 'win32' ? 'python' : 'python3');
-const depth = spawnSync(py, [path.join(ROOT, 'tools/depth.py'), OUT], { encoding: 'utf8', timeout: 300000 });
+const tool = (name, ...more) => spawnSync(py, [path.join(ROOT, 'tools', name), OUT, ...more], { encoding: 'utf8', timeout: 400000 });
+// Count arms and hands. Wrong pictures are painted again, twice at most.
+const wrong = (names) => { const out = tool('check.py', ...names).stdout || ''; console.log(out.trim()); return [...out.matchAll(/^BAD (\w+):/gm)].map((m) => m[1]); };
+let odd = made.length ? wrong(made) : [];
+for (let again = 1; again <= 2 && odd.length; again++) {
+  for (const j of jobs.filter((j) => odd.includes(`line_${String(j.i).padStart(2, '0')}`)).slice(0, 4)) {
+    try { await make(j, 100 * again, ' Correct human anatomy: each person has one head, exactly two arms and two hands, five fingers on each hand.'); } catch (e) { console.error(e.message); }
+  }
+  odd = wrong(odd);
+}
+if (odd.length) console.log(`STILL WRONG: ${odd.join(' ')}. Rewrite that "art" so the hands are not seen, then run --redo with its line number.`);
+// Depth for the 3D camera. If it fails the pictures are panned instead, so it never stops a video.
+const depth = tool('depth.py');
 console.log(depth.status === 0 ? depth.stdout.trim() : `no depth, flat camera instead: ${(depth.stderr || String(depth.error)).trim().split('\n').pop()}`);
 console.log(bad ? `ART FAILED for ${bad}` : 'ART OK');
 process.exitCode = bad ? 1 : 0;   // not process.exit(): on Windows that can crash while a connection closes

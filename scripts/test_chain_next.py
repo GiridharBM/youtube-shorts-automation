@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from chain_next import AFTER_FAILURE, PAUSE, VIDEOS, busy, last_made, made, next_run
+from chain_next import AFTER_FAILURE, VIDEOS, busy, last_made, made, next_run, pause
 
 FACTORY, FACELESS = "shorts-factory.yml", "faceless-short.yml"
 
@@ -20,7 +20,7 @@ def day(cap, ticks, fail=()):
             bad = starts in fail
             if not bad and hour < 24:
                 done.append((hour, name))
-            hour += (AFTER_FAILURE if bad else PAUSE) / 60
+            hour += (AFTER_FAILURE if bad else pause(cap)) / 60
             free = hour
             name = next_run(total(done), cap, name)
     return done
@@ -33,8 +33,8 @@ for _ in range(1500):
     got = day(cap, sorted(random.uniform(0, 24) for _ in range(random.randint(1, 5))), {random.randint(1, 9) for _ in range(random.randint(0, 3))})
     assert total(got) <= cap, "went over the limit"
 for cap in (1, 3, 6, 8, 12):
-    assert total(day(cap, [5])) == cap, "one start must carry a whole day"
-assert total(day(12, [5], {1, 3, 4})) == 12, "the chain must survive failures"
+    assert total(day(cap, [2])) == cap, "one start must carry a whole day"
+assert total(day(12, [2], {1, 3, 4})) == 12, "the chain must survive failures"
 assert {w for _, w in day(6, [5])} == set(VIDEOS), "both workflows take turns"
 
 run = lambda i, w, event="schedule", who="GiridharBM", status="completed", end="success", at="2027-01-02T05:00:00Z": {

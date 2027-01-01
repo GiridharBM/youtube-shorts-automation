@@ -375,8 +375,11 @@ jobs:
           - Do NOT edit src/shots.js. Every scene comes from the "art", "move", "fx" and "sound" fields in script.json, as STYLE.md explains.
           - Set "hero" to one sentence with a first name, age, hair, face and ONE bold bright garment. Use that first name in "art" whenever they appear. This time the hero is ${hero}. Keep the face plain and unhurt, here and in every picture: no scars, cuts, bruises, blood, tattoos or jewellery, because the painter turns them into wounds.${kind === 'fact' ? ' In this explainer the narration says "you" and never says the name; the hero is simply the person we watch live through it. Real sources are still required.' : ''}
           - Write each "art" like a novelist describing one frozen moment, 20-35 words. The hero or the danger itself is in every picture, large, doing something, with a visible face in at least half and the feeling written in (wide-eyed, jaw clenched, gasping; nobody smiles until they are safe). At least three pictures show the danger at full size with the hero small inside it. Never an empty room, hallway or door, a close-up of hands, or an object alone.
+          - The first picture is the danger at its worst moment, huge and close, filling the frame (the jaws already open, the wave already curling), with the hero right in front of it. Never begin with a calm scene.
+          - Keep hands simple in "art": empty, or holding one thing. Never describe what both hands do.
+          - "cover" in script.json: two or three words, at most 14 letters in all, for the thumbnail ("DON'T MOVE", "IT SAW YOU"). Not words from the title.
           - At most 8 lines may have "art". A line without it stays on the picture before it.
-          - After words.py, run: node tools/art.mjs   (must print ART OK). Open every picture in data/art. If one is clearly wrong (extra limbs, wrong subject, stray lettering), rewrite its "art" and run: node tools/art.mjs --redo <line number>. Redo at most 2 pictures; the daily allowance is small.
+          - After words.py, run: node tools/art.mjs   with a 10 minute timeout (must print ART OK; it also finds extra arms and hands and paints those pictures again). Open every picture in data/art. If one is clearly wrong (extra limbs, wrong subject, stray lettering), rewrite its "art" and run: node tools/art.mjs --redo <line number>. Redo at most 2 pictures; the daily allowance is small.
           - This style is the one exception to the skill's rule against AI pictures.
           - art.mjs also measures depth, so the camera moves through every picture in 3D. Rendering is slower than in other styles: always run the final render in the background and wait for it, for example: FPS=24 nohup node tools/capture.mjs video renders/final.mp4 > render.log 2>&1 &   then check every minute until render.log says how many frames it wrote. It can take 15 minutes. Use FPS=24 and a sheet step of 1 (review/all.jpg 1 8).
           - Keep the voice, music and end line from STYLE.md, not the skill defaults.
@@ -599,6 +602,14 @@ jobs:
               return 0
             fi
 
+            # Painted stories get a designed cover: the opening picture with a few huge words.
+            first="$(ls "$dir"/data/art/line_[0-9][0-9].jpg 2>/dev/null | head -1)"
+            if [ -n "$first" ] && grep -q '"art"' "$dir/script.json"; then
+              cover="$(node -e 'const s=require(process.argv[1]); const c=String(s.cover||"").trim(); console.log(c || String(s.title||"").replace(/^(what if|how to|if|never)\s+/i,"").split(/\s+/).slice(0,3).join(" "))' "$dir/script.json")"
+              python="$HOME/.faceless-shorts/venv/bin/python"; [ -x "$python" ] || python=python3
+              "$python" "$dir/tools/thumb.py" "$first" "$cover" "$thumb" || echo "::warning::could not make the $label cover"
+            fi
+
             if [ ! -s "$thumb" ]; then
               seek="$(awk -v d="$duration" 'BEGIN { s = d / 2; if (s > 2) s = 2; if (s < 0) s = 0; printf "%.2f", s }')"
               ffmpeg -v error -ss "$seek" -i "$mp4" -frames:v 1 -q:v 2 -y "$thumb"
@@ -788,7 +799,7 @@ jobs:
     needs: [gate, generate]
     if: always() && needs.gate.outputs.go == 'true' && needs.generate.result != 'cancelled'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - name: Wait, then start the next workflow

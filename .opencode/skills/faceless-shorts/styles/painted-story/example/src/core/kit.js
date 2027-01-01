@@ -3,13 +3,14 @@ import { ctx, W, H, clamp, lerp, eio, rnd, TAU } from './lib.js';
 
 // ---------- captions: white with an ink outline, one gold word ----------
 export const CAPLOOK = { font: '900 118px Inter', y: 1400, maxW: 900, fg: '#FFFFFF', hi: '#FFD27A', ink: '#0B0D12' };
-export function captionBar(words, x, y, sc = 1, look = CAPLOOK) {
+export function captionBar(words, x, y, sc = 1, look = CAPLOOK, live = []) {
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.font = look.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-  const sp = 30, ws = words.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  const sp = 50, ws = words.map((w) => ctx.measureText(w.txt).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
   const fit = Math.min(1, look.maxW / tw); ctx.scale(fit, fit);
   let cx = -tw / 2; words.forEach((w, i) => {
-    ctx.lineWidth = 22; ctx.strokeStyle = look.ink; ctx.strokeText(w.txt, cx, 5); ctx.strokeText(w.txt, cx, 0);
-    ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, cx, 0); cx += ws[i] + sp;
+    const k = live[i] || 0; ctx.save(); ctx.translate(cx + ws[i] / 2, -10 * k); ctx.scale(1 + 0.12 * k, 1 + 0.12 * k); ctx.translate(-ws[i] / 2, 0);
+    ctx.lineWidth = 22; ctx.strokeStyle = look.ink; ctx.strokeText(w.txt, 0, 5); ctx.strokeText(w.txt, 0, 0);
+    ctx.fillStyle = w.hi ? look.hi : look.fg; ctx.fillText(w.txt, 0, 0); ctx.restore(); cx += ws[i] + sp;
   });
   ctx.restore();
 }

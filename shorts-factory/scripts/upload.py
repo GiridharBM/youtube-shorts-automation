@@ -16,11 +16,12 @@ import datetime as dt
 import os
 import pathlib
 import random
+import subprocess
 import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import (BUILD, STATE, die, ffprobe_duration, load_config, log,
+from common import (BUILD, ROOT, STATE, die, ffprobe_duration, load_config, log,
                     read_json, write_json)
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
@@ -121,6 +122,22 @@ def upload(yt, video: pathlib.Path, payload: dict) -> str:
     return response["id"]
 
 
+def cover(yt, video_id: str, script: dict) -> None:
+    """The opening picture with a few huge words as the thumbnail. The video is already up, so this never fails a run."""
+    from googleapiclient.http import MediaFileUpload
+    pictures = sorted((ROOT / "web/data/art").glob("b?_?.jpg"))
+    words = str((script.get("beats") or [{}])[0].get("overlay", ""))
+    if not pictures or not words:
+        return
+    try:
+        tool = ROOT.parent / ".opencode/skills/faceless-shorts/styles/painted-story/example/tools/thumb.py"
+        subprocess.run([sys.executable, str(tool), str(pictures[0]), words, str(BUILD / "cover.jpg")], check=True)
+        yt.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(BUILD / "cover.jpg"), mimetype="image/jpeg")).execute()
+        log("cover set")
+    except Exception as exc:  # noqa: BLE001
+        print(f"::warning::the cover was not set: {str(exc)[:200]}")
+
+
 def main() -> None:
     cfg = load_config()
     video = BUILD / "final.mp4"
@@ -140,9 +157,11 @@ def main() -> None:
     payload = body(script, cfg)
     log(f"uploading {video.name} ({video.stat().st_size / 1e6:.1f} MB, {dur:.1f}s) "
         f"as {payload['status']['privacyStatus']}")
-    video_id = upload(service(), video, payload)
+    yt = service()
+    video_id = upload(yt, video, payload)
     url = f"https://www.youtube.com/shorts/{video_id}"
     log(f"published: {url}")
+    cover(yt, video_id, script)
 
     write_json(BUILD / "upload.json", {
         "video_id": video_id, "url": url,

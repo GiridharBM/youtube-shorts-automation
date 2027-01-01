@@ -66,6 +66,9 @@ Hard rules:
 - Narration must total about {target_words} words across exactly {beats} beats.
 - Beat 1 is the hook: under 10 words, naming the danger itself in plain words, so a
   stranger understands it in one second and needs to know what happens.
+  The first picture is the danger at its worst moment, huge and close, filling
+  the frame (the jaws already open, the wave already curling), with the
+  hero right in front of it. Never begin with a calm scene.
   No greetings, no "in this video", no "welcome back", no channel name.
 - Every factual claim must be true and checkable. If you are not certain a
   number is right, leave the number out and describe it qualitatively instead.
@@ -102,6 +105,7 @@ Hard rules:
   shaft, slope, wave or storm, seen from outside, above or below. Use bold colour and one clear light source.
   Never an empty room, hallway or door, never a close-up of hands, an object alone,
   or a figure only seen from behind. Nothing may hide a face or head.
+  Keep hands simple: empty, or holding one thing. Never describe what both hands do.
   Write the hero's first name whenever they appear, and name the place in full in
   every description ("inside a steel elevator", not "the car"). One moment per picture, a
   different view each time (wide, low angle, close on the face, from above).

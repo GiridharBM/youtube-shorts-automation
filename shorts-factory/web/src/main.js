@@ -61,7 +61,7 @@ function draw(t) {
   drawCaption(t);
 
   // Fade from / to black.
-  const fade = Math.min(clamp(t / 0.30), clamp((T.dur - t) / 0.40));
+  const fade = clamp((T.dur - t) / 0.40);   // no fade in: the first frame must already be the danger
   if (fade < 1) {
     ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade;
     ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;

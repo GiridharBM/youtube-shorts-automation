@@ -29,6 +29,11 @@ Each picture becomes a small 3D scene: `tools/depth.py` measures how near everyt
 through it, with moving water, rocking boats, fog, flickering light and weather behind the subject. Both files live in
 `.opencode/skills/faceless-shorts/styles/painted-story/example/` and serve both workflows.
 
+### Checks and covers
+
+`tools/check.py` counts arms and hands in every picture with a free model; wrong ones are painted again, twice at most.
+`tools/thumb.py` makes the thumbnail: the opening picture with two or three huge words. Both sit next to `depth.py`.
+
 ### Picture styles
 
 Both **Run workflow** forms have a style menu (`style` in Shorts factory, `look` in Faceless Shorts):
