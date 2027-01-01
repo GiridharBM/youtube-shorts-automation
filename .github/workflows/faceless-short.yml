@@ -799,10 +799,10 @@ jobs:
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
-  # Carries the chain on, also after a failure. Waiting here costs nothing on a public repository.
+  # Carries the chain on, also after a failure, but not after "Cancel workflow". Waiting here costs nothing on a public repository.
   next:
     needs: [gate, generate]
-    if: always() && needs.gate.outputs.go == 'true' && needs.generate.result != 'cancelled'
+    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:

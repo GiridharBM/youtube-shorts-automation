@@ -316,10 +316,10 @@ jobs:
             echo "refresh token, or the daily API quota."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Carries the chain on, also after a failure. Waiting here costs nothing on a public repository.
+  # Carries the chain on, also after a failure, but not after "Cancel workflow". Waiting here costs nothing on a public repository.
   next:
     needs: [gate, make-short]
-    if: always() && needs.gate.outputs.go == 'true' && needs.make-short.result != 'cancelled'
+    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
