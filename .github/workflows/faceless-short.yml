@@ -608,7 +608,7 @@ jobs:
             fi
 
             # Painted stories get a designed cover: the opening picture with a few huge words.
-            first="$(ls "$dir"/data/art/line_[0-9][0-9].jpg 2>/dev/null | head -1)"
+            first="$(ls "$dir"/data/art/line_[0-9][0-9].jpg 2>/dev/null | head -1 || true)"
             if [ -n "$first" ] && grep -q '"art"' "$dir/script.json"; then
               cover="$(node -e 'const s=require(process.argv[1]); const c=String(s.cover||"").trim(); console.log(c || String(s.title||"").replace(/^(what if|how to|if|never)\s+/i,"").split(/\s+/).slice(0,3).join(" "))' "$dir/script.json")"
               python="$HOME/.faceless-shorts/venv/bin/python"; [ -x "$python" ] || python=python3
